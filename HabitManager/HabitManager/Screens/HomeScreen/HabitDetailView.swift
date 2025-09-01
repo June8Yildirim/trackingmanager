@@ -78,6 +78,7 @@ struct HabitDetailView: View {
         withAnimation {
             modelContext.delete(habit)
             try? modelContext.save()
+            dismiss()
         }
     }
 }

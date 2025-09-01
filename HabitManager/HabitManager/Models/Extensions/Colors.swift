@@ -11,7 +11,15 @@ import SwiftUI
 
 extension Color {
     // MARK: Background Colours
-    static func backgroundPrimary(for scheme: ColorScheme) -> LinearGradient {
+    static func backgroundTransparent(for scheme: ColorScheme) -> LinearGradient {
+        LinearGradient(
+              colors: [Color.clear],
+              startPoint: .top,
+              endPoint: .bottom
+          )
+    }
+    
+ static func backgroundPrimary(for scheme: ColorScheme) -> LinearGradient {
         scheme == .light
             ? Color.lightBackground : Color.darkBackground
     }

@@ -220,9 +220,13 @@ extension ModelContainer {
         let schema = Schema([
             Habit.self,
             HabitCompletion.self,
+            HabitActivation.self,
+            HabitSkipping.self,
             HabitReminder.self,
             HabitMilestone.self,
             HabitTag.self,
+            Mood.self,
+            EmojiItem.self,
             HabitTemplate.self,
             UserProfile.self,
         ])

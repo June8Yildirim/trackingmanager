@@ -14,12 +14,7 @@ struct HabitTrackerApp: View {
     let modelContainer: ModelContainer
     
     var body: some View {
-        HabitListView()
-            .modelContainer(modelContainer)
-            .onAppear {
-                // Create sample data if needed
-                let context = modelContainer.mainContext
-                SampleDataManager.createSampleData(in: context)
-            }
+        TapBarView(modelContainer: modelContainer)
+       
     }
 }

@@ -16,6 +16,9 @@ struct HabitManagerApp: App {
     var body: some Scene {
         WindowGroup {
             HabitTrackerApp(modelContainer: modelContainer)
+                .modelContainer(modelContainer)
+                .preferredColorScheme(.dark)
+                .environment(MoodTracker(modelContext: modelContainer.mainContext))
         }
       
     }
