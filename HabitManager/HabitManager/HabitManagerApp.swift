@@ -18,6 +18,7 @@ struct HabitManagerApp: App {
             HabitTrackerApp(modelContainer: modelContainer)
                 .modelContainer(modelContainer)
                 .preferredColorScheme(.dark)
+                .environment(TimerViewModel())
                 .environment(MoodTracker(modelContext: modelContainer.mainContext))
         }
       

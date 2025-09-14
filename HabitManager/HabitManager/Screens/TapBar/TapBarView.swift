@@ -91,7 +91,7 @@ struct TapBarView: View {
         case .home: HomeScreen(modelContainer: modelContainer)
         case .report: ReportScreen()
         case .mood: MoodScreen()
-//        case .profile: ProfileScreen()
+        case .history: GitHubStyleCompletionView()
         default: HomeScreen(modelContainer: modelContainer)
         }
     }
@@ -108,7 +108,7 @@ struct TapBarView: View {
 
     private var authenticatedTabBar: some View {
         TapBarButtonContainer(
-            tabs: [.home, .report, .mood],
+            tabs: [.home, .report, .mood, .history],
             selectedTab: $selectedTab
         )
     }

@@ -44,6 +44,8 @@ struct HomeScreen: View {
         )
 
         return HomeScreen(modelContainer: container)
+            .preferredColorScheme(.dark)
+            .environment(TimerViewModel())
     } catch {
         fatalError("Failed to create model container for preview: \(error)")
     }

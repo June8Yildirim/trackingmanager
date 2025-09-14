@@ -292,3 +292,119 @@ extension Comparable {
         return min(max(self, limits.lowerBound), limits.upperBound)
     }
 }
+ 
+extension Int {
+    /// Formats time in hours and minutes from total seconds
+    var asHoursMinutes: String {
+        let hours = self / 3600
+        let minutes = (self % 3600) / 60
+        
+        if hours > 0 {
+            return String(format: "%dh %02dm", hours, minutes)
+        } else {
+            return String(format: "%dm", minutes)
+        }
+    }
+    
+    /// Formats time in compact format (H:MM or M:SS)
+    var asCompactTime: String {
+        let hours = self / 3600
+        let minutes = (self % 3600) / 60
+        let seconds = self % 60
+        
+        if hours > 0 {
+            return String(format: "%d:%02d", hours, minutes)
+        } else {
+            return String(format: "%d:%02d", minutes, seconds)
+        }
+    }
+    
+    /// Formats time in verbose format (X hours Y minutes)
+    var asVerboseTime: String {
+        let hours = self / 3600
+        let minutes = (self % 3600) / 60
+        
+        switch (hours, minutes) {
+        case (0, 0):
+            return "Less than a minute"
+        case (0, 1):
+            return "1 minute"
+        case (0, _):
+            return "\(minutes) minutes"
+        case (1, 0):
+            return "1 hour"
+        case (1, 1):
+            return "1 hour 1 minute"
+        case (1, _):
+            return "1 hour \(minutes) minutes"
+        case (_, 0):
+            return "\(hours) hours"
+        case (_, 1):
+            return "\(hours) hours 1 minute"
+        default:
+            return "\(hours) hours \(minutes) minutes"
+        }
+    }
+    
+    /// Formats time with hours, minutes, and seconds
+    var asFullTime: String {
+        let hours = self / 3600
+        let minutes = (self % 3600) / 60
+        let seconds = self % 60
+        
+        return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+    }
+    
+    /// Returns time components (hours, minutes, seconds)
+    var timeComponents: (hours: Int, minutes: Int, seconds: Int) {
+        let hours = self / 3600
+        let minutes = (self % 3600) / 60
+        let seconds = self % 60
+        
+        return (hours, minutes, seconds)
+    }
+}
+ 
+// Extension for TimerManager to use the new formatting
+extension TimerViewModel {
+    func getFormattedTime(for id: UUID, style: TimeFormatStyle = .full) -> String {
+        let seconds = getTime(for: id)
+        return seconds.formatTime(style: style)
+    }
+}
+
+// Extension for Int with style-based formatting
+extension Int {
+    func formatTime(style: TimerViewModel.TimeFormatStyle = .full) -> String {
+        switch style {
+        case .hoursMinutes:
+            return self.asHoursMinutes
+        case .compact:
+            return self.asCompactTime
+        case .verbose:
+            return self.asVerboseTime
+        case .full:
+            return self.asFullTime
+        }
+    }
+}
+
+// Extension for DateComponentsFormatter for more advanced formatting
+extension DateComponentsFormatter {
+    static func timeFormatter(units: NSCalendar.Unit = [.hour, .minute]) -> DateComponentsFormatter {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = units
+        formatter.unitsStyle = .abbreviated
+        formatter.zeroFormattingBehavior = .dropAll
+        return formatter
+    }
+    
+    static func verboseTimeFormatter() -> DateComponentsFormatter {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.unitsStyle = .full
+        formatter.zeroFormattingBehavior = .dropAll
+        return formatter
+    }
+}
+ 

@@ -5,6 +5,8 @@ import SwiftUI
 
 struct HabitListView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(TimerViewModel.self) private var timer
+
     @Query private var habits: [Habit]
     @Query private var userProfile: [UserProfile]
 
@@ -16,6 +18,9 @@ struct HabitListView: View {
     @State private var sortOption: HabitSortOption = .name
     @State private var sortAscending = true
     @State private var showingCompletedOnly = false
+    // Timer for updating all active timers
+    private let globalTimer = Timer.publish(every: 1, on: .main, in: .common)
+        .autoconnect()
 
     private var filteredHabits: [Habit] {
         var filtered = habits
@@ -100,7 +105,7 @@ struct HabitListView: View {
                         ForEach(nonActiveHabits) { habit in
                             HabitRowView(habit: habit)
                                 .swipeActions(edge: .trailing) {
-                                    
+
                                     Button(
                                         "Edit",
                                         systemImage: "pencil"
@@ -118,6 +123,7 @@ struct HabitListView: View {
                                                 "restart.circle"
                                         ) {
                                             activateHabit(habit)
+                                            timer.startTimer(for: habit.id)
                                         }
                                         .tint(.green)
                                     }
@@ -131,7 +137,6 @@ struct HabitListView: View {
                         ForEach(activeHabits) { habit in
                             HabitRowView(habit: habit)
                                 .swipeActions(edge: .trailing) {
-                                   
 
                                     Button("Edit", systemImage: "pencil") {
                                         // Handle edit action
@@ -147,6 +152,8 @@ struct HabitListView: View {
                                             systemImage: "checkmark.circle"
                                         ) {
                                             completeHabit(habit)
+                                            timer.stopTimer(for: habit.id)
+
                                         }
                                         .tint(.green)
                                     }
@@ -160,10 +167,11 @@ struct HabitListView: View {
                         ForEach(completedHabits) { habit in
                             HabitRowView(habit: habit)
                                 .swipeActions(edge: .trailing) {
-                                    
+
                                     Button("Edit", systemImage: "pencil") {
-                                        // Handle edit action
+                                        // Redo same habit
                                         pausedHabit(habit)
+
                                     }
                                     .tint(.blue)
                                 }
@@ -186,10 +194,10 @@ struct HabitListView: View {
                         ForEach(skippedHabits) { habit in
                             HabitRowView(habit: habit)
                                 .swipeActions(edge: .trailing) {
-                                    
+
                                     Button("Edit", systemImage: "pencil") {
-                                        // Handle edit action
-                                        pausedHabit(habit)
+                                        // Restart habit
+                                        timer.startTimer(for: habit.id)
                                     }
                                     .tint(.blue)
                                 }
@@ -200,6 +208,7 @@ struct HabitListView: View {
                                             systemImage: "checkmark.circle"
                                         ) {
                                             completeHabit(habit)
+                                            timer.stopTimer(for: habit.id)
                                         }
                                         .tint(.green)
                                     }
@@ -208,6 +217,7 @@ struct HabitListView: View {
                         }
                     }
                 }
+
                 .searchable(text: $searchText, prompt: "Search habits...")
                 .refreshable {
                     // Refresh logic here
@@ -256,6 +266,12 @@ struct HabitListView: View {
                     }
                 }
             }
+            .onReceive(globalTimer) { _ in
+                // Update all active timers
+                for habitId in timer.activeTimers.keys {
+                    timer.updateTime(for: habitId)
+                }
+            }
             .sheet(isPresented: $showingAddHabit) {
                 AddHabitView()
             }
@@ -266,9 +282,9 @@ struct HabitListView: View {
                     showingCompletedOnly: $showingCompletedOnly
                 )
             }
+
         }
     }
-
 
     private func completeHabit(_ habit: Habit) {
         let completion = HabitCompletion(
@@ -314,6 +330,7 @@ struct HabitListView: View {
         habit.totalAttempts += 1
 
         try? modelContext.save()
+
     }
 
     private func isHabitDueToday(_ habit: Habit) -> Bool {
@@ -346,4 +363,5 @@ struct HabitListView: View {
 
     return HabitListView()
         .modelContainer(container)
+        .environment(TimerViewModel())
 }

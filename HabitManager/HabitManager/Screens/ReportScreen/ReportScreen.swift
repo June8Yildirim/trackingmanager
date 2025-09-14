@@ -34,6 +34,7 @@ enum TimeFrame: String, CaseIterable {
 
         return ReportScreen()
             .environment(MoodTracker(modelContext: container.mainContext))
+            .preferredColorScheme(.dark)
     } catch {
         fatalError("Failed to create model container for preview: \(error)")
     }
@@ -48,47 +49,51 @@ struct ReportScreen: View {
     @Query private var habits: [Habit]
     @State private var selectedTimeFrame: TimeFrame = .monthly
     @State private var selectedDate: Date = Date()
+    @State private var isDisplayHistory: Bool = false
 
     var body: some View {
-        ZStack {
-            Color.backgroundPrimary(for: colorScheme).ignoresSafeArea()
-
-            ScrollView {
-                PrimaryCardStyle {
-                    VStack(spacing: 24) {
-
-                        // Time Frame Picker
-                        Picker("Time Frame", selection: $selectedTimeFrame) {
-                            ForEach(TimeFrame.allCases, id: \.self) {
-                                timeFrame in
-                                Text(timeFrame.rawValue).tag(timeFrame)
+            ZStack {
+                Color.backgroundPrimary(for: colorScheme).ignoresSafeArea()
+                
+                ScrollView {
+                    PrimaryCardStyle {
+                        VStack(spacing: 24) {
+                            
+                            // Time Frame Picker
+                            Picker("Time Frame", selection: $selectedTimeFrame) {
+                                ForEach(TimeFrame.allCases, id: \.self) {
+                                    timeFrame in
+                                    Text(timeFrame.rawValue).tag(timeFrame)
+                                }
                             }
+                            .pickerStyle(SegmentedPickerStyle())
+                            .padding(.horizontal)
                         }
-                        .pickerStyle(SegmentedPickerStyle())
-                        .padding(.horizontal)
+                        // Date Navigation
+                        timeFrameNavigationView
+                        
+                        // Overall Stats
+                        overallStatsSection
+                        
+                        //                    // Mood Analysis
+                        //                    moodAnalysisSection
+                        //
+                        // Goal Progress
+                        goalProgressSection
+                        //
+                        //                    // Mood-Goal Correlation
+                        //                    moodGoalCorrelationSection
+                        //
+                        //                    // Insights & Recommendations
+                        //                    insightsSection
+                        //
+                        AnalyticsDashboard()
+                        
                     }
-                                        // Date Navigation
-                                        timeFrameNavigationView
-                    
-                                        // Overall Stats
-                                        overallStatsSection
-                    
-                    //                    // Mood Analysis
-                    //                    moodAnalysisSection
-                    //
-                                        // Goal Progress
-                                        goalProgressSection
-                    //
-                    //                    // Mood-Goal Correlation
-                    //                    moodGoalCorrelationSection
-                    //
-                    //                    // Insights & Recommendations
-                    //                    insightsSection
-                    //
-                                        AnalyticsDashboard()
+                    .background(Color.clear)
                 }
-                .background(Color.clear)
-            }
+                
+            
         }
     }
 
@@ -149,8 +154,8 @@ struct ReportScreen: View {
     //
     //                    // Insights & Recommendations
     //                    insightsSection
-//    //
-//                        AnalyticsDashboard()
+    //    //
+    //                        AnalyticsDashboard()
     //                }
     //                .background(Color.clear)
     //
@@ -297,7 +302,8 @@ struct ReportScreen: View {
         total: Int, completed: Int, active: Int
     ) {
         let total = habits.count
-        let completed = habits.filter { $0.status.rawValue == "completed" }.count
+        let completed = habits.filter { $0.status.rawValue == "completed" }
+            .count
         let active = habits.filter { $0.status.rawValue == "active" }.count
         return (total, completed, active)
     }
@@ -306,9 +312,9 @@ struct ReportScreen: View {
         let monthlyMoods = moodTracker.getMonthlyMoods(month: selectedDate)
         var distribution: [MoodType: Int] = [:]
 
-//        for (_, entry) in monthlyMoods {
-//            distribution[entry.mood, default: 0] += 1
-//        }
+        //        for (_, entry) in monthlyMoods {
+        //            distribution[entry.mood, default: 0] += 1
+        //        }
 
         return distribution
     }
@@ -320,8 +326,12 @@ struct ReportScreen: View {
                     .font(.title2)
                     .fontWeight(.bold)
 
-                let activeGoals = habits.filter { $0.status.rawValue == "active" }
-                let completedGoals = habits.filter { $0.status.rawValue == "completed" }
+                let activeGoals = habits.filter {
+                    $0.status.rawValue == "active"
+                }
+                let completedGoals = habits.filter {
+                    $0.status.rawValue == "completed"
+                }
 
                 // Active Goals Progress
                 if !activeGoals.isEmpty {
@@ -443,7 +453,7 @@ struct ReportScreen: View {
 //        }
 //    }
 //
-   
+
 //
 //    // MARK: - Mood-Goal Correlation
 //    private var moodGoalCorrelationSection: some View {
@@ -728,7 +738,7 @@ struct AnalyticsDashboard: View {
     @Environment(MoodTracker.self) private var moodTracker
     @Query private var moods: [Mood]
     @Query private var habits: [Habit]
-//    let goals: [SampleGoal] = sampleGoals
+    //    let goals: [SampleGoal] = sampleGoals
 
     @State private var selectedTimeFrame: TimeFrame = .week
     @State private var selectedPeriod: Date = Date()
@@ -737,7 +747,7 @@ struct AnalyticsDashboard: View {
         case week = "Week"
         case month = "Month"
         case quarter = "Quarter"
-        case sixMonths = "6 Months"
+        //        case sixMonths = "6 Months"
         case year = "Year"
     }
 
@@ -745,7 +755,6 @@ struct AnalyticsDashboard: View {
         ZStack {
             Color.backgroundPrimary(for: colorScheme).ignoresSafeArea()
             ScrollView {
-
                 VStack(spacing: 24) {
                     PrimaryCardStyle {
 
@@ -767,11 +776,11 @@ struct AnalyticsDashboard: View {
                         weeklyHabitCompletionChart
                     }
 
-//                    // Completion Rate Line Charts
-//                    completionRateLineCharts
-//
-//                    // Mood Line Charts
-//                    moodLineCharts
+                    //                    // Completion Rate Line Charts
+                    //                    completionRateLineCharts
+                    //
+                    //                    // Mood Line Charts
+                    //                    moodLineCharts
 
                     // Detailed Statistics
                     detailedStatsSection
@@ -794,7 +803,7 @@ struct AnalyticsDashboard: View {
                 let perfectDays = calculatePerfectDays()
                 let streaks = moodTracker.getMoodStreaks()
 
-                HStack(spacing: 12) {
+                VStack(spacing: 12) {
                     MetricCard(
                         title: "Completion Rate",
                         value: "\(Int(completionRate * 100))%",
@@ -825,7 +834,7 @@ struct AnalyticsDashboard: View {
 
     // MARK: - Weekly Habit Completion Bar Chart
     private var weeklyHabitCompletionChart: some View {
-        GradientCardViewStyle{
+        GradientCardViewStyle {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Daily Completion This Week")
                     .font(.title2)
@@ -869,8 +878,8 @@ struct AnalyticsDashboard: View {
                     .padding()
 
                     let average =
-                    weeklyData.map { $0.completionRate }.reduce(0, +)
-                    / Double(weeklyData.count)
+                        weeklyData.map { $0.completionRate }.reduce(0, +)
+                        / Double(weeklyData.count)
                     Text("Average: \(Int(average * 100))%")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -885,60 +894,60 @@ struct AnalyticsDashboard: View {
         default: return .red
         }
     }
-//    // MARK: - Completion Rate Line Charts
-//    private var completionRateLineCharts: some View {
-//        GradientCardViewStyle{
-//            VStack(alignment: .leading, spacing: 16) {
-//                Text("Completion Rate Trends")
-//                    .font(.title2)
-//                    .fontWeight(.bold)
-//
-//                TabView {
-//                    completionRateChart(for: .quarter, title: "Quarterly Trend")
-//                        .padding()
-//
-//                    completionRateChart(for: .sixMonths, title: "6-Month Trend")
-//                        .padding()
-//
-//                    completionRateChart(for: .year, title: "Yearly Trend")
-//                        .padding()
-//                }
-//                .tabViewStyle(PageTabViewStyle())
-//                .frame(height: 300)
-//            }
-//            .padding()
-//        }
-//    }
+    //    // MARK: - Completion Rate Line Charts
+    //    private var completionRateLineCharts: some View {
+    //        GradientCardViewStyle{
+    //            VStack(alignment: .leading, spacing: 16) {
+    //                Text("Completion Rate Trends")
+    //                    .font(.title2)
+    //                    .fontWeight(.bold)
+    //
+    //                TabView {
+    //                    completionRateChart(for: .quarter, title: "Quarterly Trend")
+    //                        .padding()
+    //
+    //                    completionRateChart(for: .sixMonths, title: "6-Month Trend")
+    //                        .padding()
+    //
+    //                    completionRateChart(for: .year, title: "Yearly Trend")
+    //                        .padding()
+    //                }
+    //                .tabViewStyle(PageTabViewStyle())
+    //                .frame(height: 300)
+    //            }
+    //            .padding()
+    //        }
+    //    }
     // MARK: - Mood Line Charts
-//    private var moodLineCharts: some View {
-//        GradientCardViewStyle{
-//            VStack(alignment: .leading, spacing: 16) {
-//                Text("Mood Trends")
-//                    .font(.title2)
-//                    .fontWeight(.bold)
-//
-//                TabView {
-//                    moodChart(for: .week, title: "Weekly Mood")
-//                        .padding()
-//
-//                    moodChart(for: .month, title: "Monthly Mood")
-//                        .padding()
-//
-//                    moodChart(for: .quarter, title: "Quarterly Mood")
-//                        .padding()
-//
-//                    moodChart(for: .sixMonths, title: "6-Month Mood")
-//                        .padding()
-//                }
-//                .tabViewStyle(PageTabViewStyle())
-//                .frame(height: 300)
-//            }
-//            .padding()
-//        }
-//    }
+    //    private var moodLineCharts: some View {
+    //        GradientCardViewStyle{
+    //            VStack(alignment: .leading, spacing: 16) {
+    //                Text("Mood Trends")
+    //                    .font(.title2)
+    //                    .fontWeight(.bold)
+    //
+    //                TabView {
+    //                    moodChart(for: .week, title: "Weekly Mood")
+    //                        .padding()
+    //
+    //                    moodChart(for: .month, title: "Monthly Mood")
+    //                        .padding()
+    //
+    //                    moodChart(for: .quarter, title: "Quarterly Mood")
+    //                        .padding()
+    //
+    //                    moodChart(for: .sixMonths, title: "6-Month Mood")
+    //                        .padding()
+    //                }
+    //                .tabViewStyle(PageTabViewStyle())
+    //                .frame(height: 300)
+    //            }
+    //            .padding()
+    //        }
+    //    }
     // MARK: - Detailed Statistics
     private var detailedStatsSection: some View {
-        GradientCardViewStyle{
+        GradientCardViewStyle {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Detailed Statistics")
                     .font(.title2)
@@ -966,17 +975,20 @@ struct AnalyticsDashboard: View {
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundColor(
-                                stats.avgDailyCompletion > 0.7 ? .green : .orange
+                                stats.avgDailyCompletion > 0.7
+                                    ? .green : .orange
                             )
                     }
 
                     GridRow {
                         Text("Best Completion Day:")
                             .font(.subheadline)
-                        Text("\(stats.bestDay), \(Int(stats.bestDayRate * 100))%")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.green)
+                        Text(
+                            "\(stats.bestDay), \(Int(stats.bestDayRate * 100))%"
+                        )
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.green)
                     }
 
                     GridRow {
@@ -997,23 +1009,34 @@ struct AnalyticsDashboard: View {
 
     // MARK: - Helper Functions
     private func calculateOverallCompletionRate() -> Double {
-        
+
         let activeGoals = habits.filter { $0.status.rawValue == "active" }
         let completedGoals = habits.filter { $0.status.rawValue == "completed" }
-      
+
         guard !activeGoals.isEmpty else { return 0 }
-        let completedHabitsCount = completedGoals.reduce(0){ $0 + $1.completions.count}
-        let activatedHabitsCount = completedGoals.reduce(0){ $0 + $1.activations.count}
-        let skippedHabitsCount = completedGoals.reduce(0){ $0 + $1.skipping.count}
-        let remindersHabitsCount = completedGoals.reduce(0){ $0 + $1.reminders.count}
+        let completedHabitsCount = completedGoals.reduce(0) {
+            $0 + $1.completions.count
+        }
+        let activatedHabitsCount = completedGoals.reduce(0) {
+            $0 + $1.activations.count
+        }
+        let skippedHabitsCount = completedGoals.reduce(0) {
+            $0 + $1.skipping.count
+        }
+        let remindersHabitsCount = completedGoals.reduce(0) {
+            $0 + $1.reminders.count
+        }
 
-        let totalHabits = activatedHabitsCount + skippedHabitsCount + completedHabitsCount + remindersHabitsCount
-//        let totalTasks = activeGoals.reduce(0) { $0 + $1.totalTasks }
-//        let completedTasks = activeGoals.reduce(0) {
-//            $0 + ($1.totalTasks - $1.remaining)
-//        }
+        let totalHabits =
+            activatedHabitsCount + skippedHabitsCount + completedHabitsCount
+            + remindersHabitsCount
+        //        let totalTasks = activeGoals.reduce(0) { $0 + $1.totalTasks }
+        //        let completedTasks = activeGoals.reduce(0) {
+        //            $0 + ($1.totalTasks - $1.remaining)
+        //        }
 
-        return totalHabits > 0 ? Double(completedHabitsCount) / Double(totalHabits) : 0
+        return totalHabits > 0
+            ? Double(completedHabitsCount) / Double(totalHabits) : 0
     }
 
     private func calculatePerfectDays() -> Int {
@@ -1040,10 +1063,10 @@ struct AnalyticsDashboard: View {
     }
 
     private func calculateDailyCompletionRate(for date: Date) -> Double {
-        
+
         let activeGoals = habits.filter { $0.status.rawValue == "active" }
         let completedGoals = habits.filter { $0.status.rawValue == "completed" }
-      
+
         guard !activeGoals.isEmpty else { return 0 }
 
         // This is simplified - you'd need actual daily completion data
@@ -1080,139 +1103,139 @@ struct AnalyticsDashboard: View {
         return weeklyData
     }
 
-//    private func completionRateChart(for timeFrame: TimeFrame, title: String)
-//        -> some View
-//    {
-//        GradientCardViewStyle{
-//            VStack {
-//                Text(title)
-//                    .font(.headline)
-//
-//                // Simplified chart - you'd use a proper charting library
-//                ZStack {
-//                    // Grid lines
-//                    ForEach(0..<5) { i in
-//                        HorizontalLine(y: CGFloat(i) * 50)
-//                            .stroke(
-//                                Color.gray.opacity(0.3),
-//                                style: StrokeStyle(lineWidth: 1, dash: [5])
-//                            )
-//                    }
-//
-//                    // Data line
-//                    Path { path in
-//                        let data = generateCompletionData(for: timeFrame)
-//                        for (index, value) in data.enumerated() {
-//                            let x = CGFloat(index) * 30
-//                            let y = CGFloat(200 - (value * 200))
-//                            if index == 0 {
-//                                path.move(to: CGPoint(x: x, y: y))
-//                            } else {
-//                                path.addLine(to: CGPoint(x: x, y: y))
-//                            }
-//                        }
-//                    }
-//                    .stroke(Color.blue, lineWidth: 2)
-//
-//                    // Data points
-//                    ForEach(
-//                        Array(generateCompletionData(for: timeFrame).enumerated()),
-//                        id: \.offset
-//                    ) { index, value in
-//                        Circle()
-//                            .fill(Color.blue)
-//                            .frame(width: 8, height: 8)
-//                            .position(
-//                                x: CGFloat(index) * 30,
-//                                y: CGFloat(200 - (value * 200))
-//                            )
-//                    }
-//                }
-//                .frame(height: 200)
-//                .padding()
-//            }
-//        }}
+    //    private func completionRateChart(for timeFrame: TimeFrame, title: String)
+    //        -> some View
+    //    {
+    //        GradientCardViewStyle{
+    //            VStack {
+    //                Text(title)
+    //                    .font(.headline)
+    //
+    //                // Simplified chart - you'd use a proper charting library
+    //                ZStack {
+    //                    // Grid lines
+    //                    ForEach(0..<5) { i in
+    //                        HorizontalLine(y: CGFloat(i) * 50)
+    //                            .stroke(
+    //                                Color.gray.opacity(0.3),
+    //                                style: StrokeStyle(lineWidth: 1, dash: [5])
+    //                            )
+    //                    }
+    //
+    //                    // Data line
+    //                    Path { path in
+    //                        let data = generateCompletionData(for: timeFrame)
+    //                        for (index, value) in data.enumerated() {
+    //                            let x = CGFloat(index) * 30
+    //                            let y = CGFloat(200 - (value * 200))
+    //                            if index == 0 {
+    //                                path.move(to: CGPoint(x: x, y: y))
+    //                            } else {
+    //                                path.addLine(to: CGPoint(x: x, y: y))
+    //                            }
+    //                        }
+    //                    }
+    //                    .stroke(Color.blue, lineWidth: 2)
+    //
+    //                    // Data points
+    //                    ForEach(
+    //                        Array(generateCompletionData(for: timeFrame).enumerated()),
+    //                        id: \.offset
+    //                    ) { index, value in
+    //                        Circle()
+    //                            .fill(Color.blue)
+    //                            .frame(width: 8, height: 8)
+    //                            .position(
+    //                                x: CGFloat(index) * 30,
+    //                                y: CGFloat(200 - (value * 200))
+    //                            )
+    //                    }
+    //                }
+    //                .frame(height: 200)
+    //                .padding()
+    //            }
+    //        }}
 
-//    private func moodChart(for timeFrame: TimeFrame, title: String) -> some View
-//    {
-//            VStack {
-//                Text(title)
-//                    .font(.headline)
-//
-//                // Simplified mood chart
-//                ZStack {
-//                    // Grid lines
-//                    ForEach(0..<5) { i in
-//                        HorizontalLine(y: CGFloat(i) * 50)
-//                            .stroke(
-//                                Color.gray.opacity(0.3),
-//                                style: StrokeStyle(lineWidth: 1, dash: [5])
-//                            )
-//                    }
-//
-//                    // Data line
-//                    Path { path in
-//                        let data = generateMoodData(for: timeFrame)
-//                        for (index, value) in data.enumerated() {
-//                            let x = CGFloat(index) * 30
-//                            let y = CGFloat(200 - (value * 40))  // Scale for mood scores 1-10
-//                            if index == 0 {
-//                                path.move(to: CGPoint(x: x, y: y))
-//                            } else {
-//                                path.addLine(to: CGPoint(x: x, y: y))
-//                            }
-//                        }
-//                    }
-//                    .stroke(Color.purple, lineWidth: 2)
-//                }
-//                .frame(height: 200)
-//                .padding()
-//            }
-//
-//    }
+    //    private func moodChart(for timeFrame: TimeFrame, title: String) -> some View
+    //    {
+    //            VStack {
+    //                Text(title)
+    //                    .font(.headline)
+    //
+    //                // Simplified mood chart
+    //                ZStack {
+    //                    // Grid lines
+    //                    ForEach(0..<5) { i in
+    //                        HorizontalLine(y: CGFloat(i) * 50)
+    //                            .stroke(
+    //                                Color.gray.opacity(0.3),
+    //                                style: StrokeStyle(lineWidth: 1, dash: [5])
+    //                            )
+    //                    }
+    //
+    //                    // Data line
+    //                    Path { path in
+    //                        let data = generateMoodData(for: timeFrame)
+    //                        for (index, value) in data.enumerated() {
+    //                            let x = CGFloat(index) * 30
+    //                            let y = CGFloat(200 - (value * 40))  // Scale for mood scores 1-10
+    //                            if index == 0 {
+    //                                path.move(to: CGPoint(x: x, y: y))
+    //                            } else {
+    //                                path.addLine(to: CGPoint(x: x, y: y))
+    //                            }
+    //                        }
+    //                    }
+    //                    .stroke(Color.purple, lineWidth: 2)
+    //                }
+    //                .frame(height: 200)
+    //                .padding()
+    //            }
+    //
+    //    }
 
-//    private func generateCompletionData(for timeFrame: TimeFrame) -> [Double] {
-//        // Generate sample data - replace with real data
-//        switch timeFrame {
-//        case .quarter:
-//            return [
-//                0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.88, 0.92, 0.95, 0.93, 0.96,
-//                0.98,
-//            ]
-//        case .sixMonths:
-//            return [
-//                0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.82, 0.85, 0.88, 0.9, 0.92,
-//                0.94, 0.93, 0.95, 0.96,
-//            ]
-//        case .year:
-//            return [
-//                0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.72, 0.75, 0.78, 0.8, 0.83,
-//                0.85, 0.87, 0.89, 0.91, 0.92, 0.93, 0.94,
-//            ]
-//        default: return []
-//        }
-//    }
+    //    private func generateCompletionData(for timeFrame: TimeFrame) -> [Double] {
+    //        // Generate sample data - replace with real data
+    //        switch timeFrame {
+    //        case .quarter:
+    //            return [
+    //                0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.88, 0.92, 0.95, 0.93, 0.96,
+    //                0.98,
+    //            ]
+    //        case .sixMonths:
+    //            return [
+    //                0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.82, 0.85, 0.88, 0.9, 0.92,
+    //                0.94, 0.93, 0.95, 0.96,
+    //            ]
+    //        case .year:
+    //            return [
+    //                0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.72, 0.75, 0.78, 0.8, 0.83,
+    //                0.85, 0.87, 0.89, 0.91, 0.92, 0.93, 0.94,
+    //            ]
+    //        default: return []
+    //        }
+    //    }
 
-//    private func generateMoodData(for timeFrame: TimeFrame) -> [Double] {
-//        // Generate sample mood data (scale 1-10)
-//        switch timeFrame {
-//        case .week: return [6.5, 7.2, 6.8, 7.5, 8.2, 8.5, 7.8]
-//        case .month:
-//            return [
-//                6.0, 6.5, 7.0, 7.2, 7.5, 7.8, 8.0, 8.2, 8.0, 7.8, 7.5, 7.8, 8.0,
-//                8.2, 8.5, 8.3, 8.0, 7.8, 7.5, 7.8, 8.0, 8.2, 8.5, 8.7, 8.5, 8.3,
-//                8.0, 7.8, 8.0, 8.2,
-//            ]
-//        case .quarter:
-//            return [6.5, 6.8, 7.2, 7.5, 7.8, 8.0, 8.2, 8.0, 7.8, 7.5, 7.8, 8.0]
-//        case .sixMonths:
-//            return [
-//                6.0, 6.5, 7.0, 7.2, 7.5, 7.8, 8.0, 8.2, 8.0, 7.8, 7.5, 7.8, 8.0,
-//                8.2, 8.5, 8.3, 8.0, 7.8, 7.5, 7.8, 8.0, 8.2, 8.5, 8.7, 8.5, 8.3,
-//            ]
-//        default: return []
-//        }
-//    }
+    //    private func generateMoodData(for timeFrame: TimeFrame) -> [Double] {
+    //        // Generate sample mood data (scale 1-10)
+    //        switch timeFrame {
+    //        case .week: return [6.5, 7.2, 6.8, 7.5, 8.2, 8.5, 7.8]
+    //        case .month:
+    //            return [
+    //                6.0, 6.5, 7.0, 7.2, 7.5, 7.8, 8.0, 8.2, 8.0, 7.8, 7.5, 7.8, 8.0,
+    //                8.2, 8.5, 8.3, 8.0, 7.8, 7.5, 7.8, 8.0, 8.2, 8.5, 8.7, 8.5, 8.3,
+    //                8.0, 7.8, 8.0, 8.2,
+    //            ]
+    //        case .quarter:
+    //            return [6.5, 6.8, 7.2, 7.5, 7.8, 8.0, 8.2, 8.0, 7.8, 7.5, 7.8, 8.0]
+    //        case .sixMonths:
+    //            return [
+    //                6.0, 6.5, 7.0, 7.2, 7.5, 7.8, 8.0, 8.2, 8.0, 7.8, 7.5, 7.8, 8.0,
+    //                8.2, 8.5, 8.3, 8.0, 7.8, 7.5, 7.8, 8.0, 8.2, 8.5, 8.7, 8.5, 8.3,
+    //            ]
+    //        default: return []
+    //        }
+    //    }
 
     private func calculateDetailedStats() -> (
         totalHabits: Int, avgDailyCompletion: Double, bestDay: String,
@@ -1253,12 +1276,11 @@ struct MetricCard: View {
                 Text(title)
                     .font(.caption)
                     .foregroundColor(.secondary)
+
+                Text(value)
+                    .font(.title3)
+                    .fontWeight(.bold)
             }
-
-            Text(value)
-                .font(.title3)
-                .fontWeight(.bold)
-
             Text(subtitle)
                 .font(.caption2)
                 .foregroundColor(.secondary)
@@ -1280,4 +1302,3 @@ struct HorizontalLine: Shape {
         return path
     }
 }
- 

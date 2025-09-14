@@ -12,7 +12,7 @@ enum TabBarItem: String, CaseIterable {
     case home
     case report
     case mood
-//    case profile
+    case history
     case signin
     case signup
 
@@ -24,8 +24,8 @@ enum TabBarItem: String, CaseIterable {
             return "arrow.triangle.merge"
         case .mood:
             return "face.dashed.fill"
-//        case .profile:
-//            return "person.circle.fill"
+        case .history:
+            return "clock"
         case .signin:
             return "person.circle.fill"
         case .signup:
@@ -38,7 +38,7 @@ enum TabBarItem: String, CaseIterable {
         case .home: "Home"
         case .report: "Report"
         case .mood: "Mood"
-//        case .profile: "Profile"
+        case .history: "History"
         case .signin: "Sign In"
         case .signup: "Sign Up"
         }
