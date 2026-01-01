@@ -10,7 +10,7 @@ import SwiftData
 import Charts
 
 struct MoodTrendChart: View {
-    let moods: [Mood]
+    @Query(sort: \Mood.moodDate, order: .reverse) private var moods: [Mood]
     let period: ReportView.TimePeriod
     
     private var chartData: [(date: Date, value: Int)] {
@@ -19,7 +19,21 @@ struct MoodTrendChart: View {
         return moods.filter { periodInterval.contains($0.moodDate) }
             .sorted { $0.moodDate < $1.moodDate }
             .map { mood -> (Date, Int) in
-                return (mood.moodDate, MoodUtils.moodValue(for: mood.moodType))
+                let value: Int = {
+                    switch mood.moodType.category {
+                    case .positive:
+                        switch mood.moodType {
+                        case .ecstatic, .excited: return 5
+                        case .happy, .loved, .proud, .grateful: return 4
+                        default: return 4
+                        }
+                    case .neutral:
+                        return 3
+                    case .negative:
+                        return 2
+                    }
+                }()
+                return (mood.moodDate, value)
             }
     }
     
@@ -46,7 +60,16 @@ struct MoodTrendChart: View {
                     AxisGridLine()
                     AxisValueLabel {
                         if let intValue = value.as(Int.self) {
-                            Text(MoodUtils.getMoodEmoji(for: intValue))
+                            let emoji: String = {
+                                switch intValue {
+                                case 5: return "😄"
+                                case 4: return "😊"
+                                case 3: return "😐"
+                                case 2: return "😔"
+                                default: return "😢"
+                                }
+                            }()
+                            Text(emoji)
                         }
                     }
                 }
@@ -64,5 +87,5 @@ struct MoodTrendChart: View {
             }
         }
     }
-    
 }
+

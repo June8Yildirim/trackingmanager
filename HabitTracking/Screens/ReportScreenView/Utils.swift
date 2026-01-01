@@ -33,53 +33,6 @@ enum ReportViewUtils {
     }
 }
 
-// MARK: - Mood Utilities
-
-enum MoodUtils {
-    /// Get mood emoji from a Double value (1.0 - 5.0)
-    static func getMoodEmoji(for value: Double) -> String {
-        switch value {
-        case 4.5...5.0: return "😄"
-        case 3.5..<4.5: return "😊"
-        case 2.5..<3.5: return "😐"
-        case 1.5..<2.5: return "😔"
-        default: return "😢"
-        }
-    }
-    
-    /// Get mood emoji from an Int value (1 - 5)
-    static func getMoodEmoji(for value: Int) -> String {
-        switch value {
-        case 5: return "😄"
-        case 4: return "😊"
-        case 3: return "😐"
-        case 2: return "😔"
-        default: return "😢"
-        }
-    }
-    
-    /// Get mood description from a Double value (1.0 - 5.0)
-    static func getMoodDescription(for value: Double) -> String {
-        switch value {
-        case 4.5...5.0: return "Very Happy"
-        case 3.5..<4.5: return "Happy"
-        case 2.5..<3.5: return "Neutral"
-        case 1.5..<2.5: return "Sad"
-        default: return "Very Sad"
-        }
-    }
-    
-    /// Convert mood type to numeric value
-    static func moodValue(for moodType: MoodType) -> Int {
-        switch moodType {
-        case .verySad: return 1
-        case .sad: return 2
-        case .neutral: return 3
-        case .happy: return 4
-        case .veryHappy: return 5
-        }
-    }
-}
 
 // MARK: - Habit Utilities
 
@@ -143,7 +96,7 @@ enum DateUtils {
         if period == .year {
             // For year view, show week number
             let weekOfYear = calendar.component(.weekOfYear, from: date)
-            return "W\(weekOfYear)"
+            return "\(weekOfYear)"
         } else {
             let day = calendar.component(.day, from: date)
             return "\(day)"

@@ -19,7 +19,7 @@ struct MainTabView: View {
                 }
                 .tag(0)
             
-            MoodTrackingView()
+            MoodScreen()
                 .tabItem {
                     Label("Mood", systemImage: selectedTab == 1 ? "heart.fill" : "heart")
                 }

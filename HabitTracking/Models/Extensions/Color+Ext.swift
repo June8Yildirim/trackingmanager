@@ -296,6 +296,10 @@ extension Color {
     static func backgroundTertiaryColor(for scheme: ColorScheme) -> Color {
         scheme == .light ? Color.lightBackgroundTer : Color.darkBackgroundTer
     }
+    
+    static func backgroundSecondaryColor(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.lightBackgroundSec : Color.darkBackgroundSec
+    }
 
     static func shadow(for scheme: ColorScheme) ->Color {
         scheme == .light
@@ -349,5 +353,30 @@ extension Color {
     
     static func buttonTertiary(for scheme: ColorScheme) -> Color {
         scheme == .light ? Color.buttonTertiaryLight : Color.buttonTertiaryDark
+    }
+    
+    static func randomUIColor() -> Color {
+            let uiColor = UIColor(
+                red: CGFloat.random(in: 0...1),
+                green: CGFloat.random(in: 0...1),
+                blue: CGFloat.random(in: 0...1),
+                alpha: 1.0
+            )
+            return Color(uiColor)
+        }
+    
+    var hexToString: String {
+        guard let components = UIColor(self).cgColor.components else {
+            return "000000"
+        }
+        let r = Float(components[0])
+        let g = Float(components[1])
+        let b = Float(components[2])
+        return String(
+            format: "%02lX%02lX%02lX",
+            lroundf(r * 255),
+            lroundf(g * 255),
+            lroundf(b * 255)
+        )
     }
 }

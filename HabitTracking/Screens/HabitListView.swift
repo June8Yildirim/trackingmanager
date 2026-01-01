@@ -96,15 +96,7 @@ struct HabitListView: View {
             }
             .navigationTitle("My Habits")
             .scrollContentBackground(.hidden)
-            .background(
-                Group {
-                    if colorScheme == .light {
-                        Color.lightBackground
-                    } else {
-                        Color.darkBackground
-                    }
-                }
-            )
+            .background(Color.backgroundTertiary(for: colorScheme)          )
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: { showingAddHabit = true }) {
@@ -353,7 +345,7 @@ struct HabitRowView: View {
             ZStack {
                 Circle()
                     .fill(habit.swiftUIColor.opacity(0.2))
-                    .frame(width: 50, height: 50)
+                    .frame(width: 40, height: 40)
                 
                 Image(systemName: habit.icon)
                     .foregroundColor(habit.swiftUIColor)
@@ -365,32 +357,23 @@ struct HabitRowView: View {
                 Text(habit.name)
                     .font(.headline)
                     .foregroundColor(Color.textPrimary(for: colorScheme))
-                
-//                if let description = habit.habitDescription {
-//                    Text(description)
-//                        .font(.caption)
-//                        .foregroundColor(Color.textSecondary(for: colorScheme))
-//                        .lineLimit(1)
-//                }
-                
-           
-                
-                HStack(spacing: 8) {
+                            
+
                     Label("\(habit.currentStreak)", systemImage: "flame.fill")
                         .font(.caption)
                         .foregroundColor(.orange)
                     
                     if habit.type != .boolean, let unit = habit.unit {
                         Text("\(habit.targetValue) \(unit)")
-                            .font(.caption)
+                            .font(.callout)
                             .foregroundColor(Color.textSecondary(for: colorScheme))
                     }
-                }
+                
             }
             // Compact heatmap for this habit (last 30 days)
             HabitHeatmapView(habit: habit)
          
-            
+            Spacer()
             // Completion button
             Button(action: toggleCompletion) {
                 ZStack {

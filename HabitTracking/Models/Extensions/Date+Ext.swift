@@ -32,7 +32,20 @@ extension Date {
             to: startOfWeek
         ) ?? startOfWeek
     }
+    func previousMonth() -> Date {
+        Calendar.current.date(byAdding: .month, value: -1, to: self)!
+    }
 
+    func nextMonth() -> Date {
+        Calendar.current.date(byAdding: .month, value: 1, to: self)!
+    }
+
+    var monthYearString: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter.string(from: self)
+    }
+    
     func endOfWeek(
         using calendar: Calendar = Calendar.current,
         weekStartsOn: WeekDay = .monday
