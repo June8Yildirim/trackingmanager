@@ -54,41 +54,15 @@ struct HeatmapCalendarView: View {
     }
     
     private func isCompleted(habit: Habit, date: Date) -> Bool {
-        let dayStart = calendar.startOfDay(for: date)
-        let dayEnd: Date
-        
         if period == .year {
-            // For year view, check the whole week
-            dayEnd = calendar.date(byAdding: .day, value: 7, to: dayStart) ?? dayStart
+            return HabitUtils.isCompletedInWeek(habit: habit, weekStart: date, calendar: calendar)
         } else {
-            dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
-        }
-        
-        return habit.completions.contains { completion in
-            completion.status == .completed &&
-            completion.date >= dayStart &&
-            completion.date < dayEnd
-        }
-    }
-    
-    private func getHabitAbbreviation(_ habit: Habit) -> String {
-        let words = habit.name.split(separator: " ")
-        if words.count >= 2 {
-            return String(words[0].prefix(1)) + String(words[1].prefix(1))
-        } else {
-            return String(habit.name.prefix(3)).capitalized
+            return HabitUtils.isCompleted(habit: habit, date: date, calendar: calendar)
         }
     }
     
     private func formatDayLabel(_ date: Date) -> String {
-        if period == .year {
-            // For year view, show week number
-            let weekOfYear = calendar.component(.weekOfYear, from: date)
-            return "W\(weekOfYear)"
-        } else {
-            let day = calendar.component(.day, from: date)
-            return "\(day)"
-        }
+        return DateUtils.formatDayLabel(date, period: period, calendar: calendar)
     }
     
     var body: some View {
@@ -152,7 +126,7 @@ struct HeatmapCalendarView: View {
                                     .foregroundColor(habit.swiftUIColor)
                                     .frame(height: 12)
                                 
-                                Text(getHabitAbbreviation(habit))
+                                Text(HabitUtils.getHabitAbbreviation(habit))
                                     .font(.caption2)
                                     .fontWeight(.medium)
                                     .foregroundColor(Color.textSecondary(for: colorScheme))
