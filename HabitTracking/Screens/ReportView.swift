@@ -194,6 +194,7 @@ struct ReportView: View {
                     
                     // Period-specific views
                     Group {
+                        
                         switch selectedPeriod {
                         case .week:
                             WeekCalendarView(habits: activeHabits, colorScheme: colorScheme)
@@ -379,7 +380,7 @@ struct RepositoryHabitCard: View {
         return cachedGrid
     }
     
-    private func updateCache() {
+     private func updateCache() {
         let calendar = Calendar.current
         let period = periodInterval
         let expected = habit.getExpectedCompletions(for: period)
@@ -392,9 +393,16 @@ struct RepositoryHabitCard: View {
         
         // Optimize grid computation by pre-filtering completions
         let relevantCompletions = habit.completions.filter { completion in
-            period.contains(completion.date) && completion.status == .completed
+            completion.status == .completed
         }
         let completionDates = Set(relevantCompletions.map { calendar.startOfDay(for: $0.date) })
+        
+        print("🔍 RepositoryHabitCard.updateCache - \(habit.name):")
+        print("  Period: \(self.period)")
+        print("  Completed: \(completed), Expected: \(expected)")
+        print("  Total completions in habit: \(habit.completions.count)")
+        print("  Relevant completions: \(relevantCompletions.count)")
+        print("  Completion dates: \(completionDates.count)")
         
         if self.period == .month {
             var grid: [Bool] = []
@@ -403,10 +411,12 @@ struct RepositoryHabitCard: View {
             for dayOffset in -29...0 {
                 if let date = calendar.date(byAdding: .day, value: dayOffset, to: now) {
                     let dayStart = calendar.startOfDay(for: date)
-                    grid.append(completionDates.contains(dayStart))
+                    let hasCompletion = completionDates.contains(dayStart)
+                    grid.append(hasCompletion)
                 }
             }
             cachedGrid = grid
+            print("  Grid count: \(grid.count), Filled: \(grid.filter { $0 }.count)")
         } else if self.period == .year {
             var grid: [Bool] = []
             let now = Date()
@@ -415,25 +425,41 @@ struct RepositoryHabitCard: View {
             
             while currentDate <= now {
                 let weekStart = calendar.startOfDay(for: currentDate)
+                let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
                 
                 // Check if any completion exists in this week
                 let hasCompletion = completionDates.contains { completionDate in
-                    completionDate >= weekStart && completionDate < calendar.date(byAdding: .day, value: 7, to: weekStart)!
+                    completionDate >= weekStart && completionDate < weekEnd
                 }
                 
                 grid.append(hasCompletion)
                 currentDate = calendar.date(byAdding: .day, value: 7, to: currentDate) ?? currentDate
             }
             cachedGrid = grid
+            print("  Grid count: \(grid.count), Filled: \(grid.filter { $0 }.count)")
         } else {
             cachedGrid = []
         }
         
         cacheKey = "\(habit.id)-\(self.period.rawValue)-\(habit.completions.count)"
     }
+       
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        let stats = completionStats
+        let grid = completionGrid
+        let columns = period == .month ? 7 : (period == .year ? 26 : 7)
+        
+        let _ = {
+            print("🔍 RepositoryHabitCard Debug - \(habit.name):")
+            print("  📊 Period: \(period.rawValue)")
+            print("  ✅ Stats: completed=\(stats.completed), expected=\(stats.expected), rate=\(stats.rate)")
+            print("  📊 Grid count: \(grid.count)")
+            print("  📊 Grid filled squares: \(grid.filter { $0 }.count)")
+            print("  📊 Columns: \(columns)")
+        }()
+        
+        return VStack(alignment: .leading, spacing: 1) {
             // Header with icon and title
             HStack(spacing: 2) {
                 Image(systemName: habit.icon)
@@ -455,7 +481,7 @@ struct RepositoryHabitCard: View {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(.green)
                         .font(.subheadline)
-                    Text("\(completionStats.completed)")
+                    Text("\(stats.completed)")
                         .font(.subheadline)
                         .fontWeight(.medium)
                         .foregroundColor(Color.textPrimary(for: colorScheme))
@@ -475,9 +501,6 @@ struct RepositoryHabitCard: View {
             }
             
             // Completion grid (like heatmap calendar)
-            let grid = completionGrid
-            let columns = period == .month ? 7 : (period == .year ? 26 : 7) // 7 columns for month (30 days), 26 for year (52 weeks in 2 rows)
-            
             VStack(alignment: .leading, spacing: 6) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 4) {
                     ForEach(0..<grid.count, id: \.self) { index in
@@ -936,7 +959,8 @@ struct WeekCalendarView: View {
     }
     
     var body: some View {
-        VStack(spacing: 16) {
+        
+        return VStack(spacing: 16) {
             weekNavigationHeader
             
             if habits.isEmpty {
@@ -1045,30 +1069,39 @@ struct WeekDayView: View {
         calendar.shortWeekdaySymbols[calendar.component(.weekday, from: date) - 1]
     }
     
+    private var fillColor: Color {
+        if isCompleted {
+            return habit.swiftUIColor
+        } else if isToday {
+            return habit.swiftUIColor.opacity(0.2)
+        } else {
+            return colorScheme == .light ? Color.lightBackgroundSec : Color.darkBackgroundSec
+        }
+    }
+    
     var body: some View {
         VStack(spacing: 6) {
             Text(dayName)
                 .font(.caption2)
                 .foregroundColor(Color.textSecondary(for: colorScheme))
             
-//            ZStack {
-//                let fillColor = isCompleted ? habit.swiftUIColor : (isToday ? habit.swiftUIColor.opacity(0.2) : Color.backgroundSecondary(for: colorScheme))
-//                Circle()
-//                    .fill(fillColor)
-//                    .frame(width: 44, height: 44)
+            ZStack {
+                Circle()
+                    .fill(fillColor)
+                    .frame(width: 44, height: 44)
                 
-//                if isCompleted {
-//                    Image(systemName: "checkmark")
-//                        .foregroundColor(.white)
-//                        .font(.caption)
-//                        .fontWeight(.bold)
-//                } else {
-//                    Text("\(dayNumber)")
-//                        .font(.subheadline)
-//                        .fontWeight(isToday ? .bold : .regular)
-//                        .foregroundColor(isToday ? habit.swiftUIColor : Color.textPrimary(for: colorScheme))
-//                }
-//            }
+                if isCompleted {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(.white)
+                        .font(.caption)
+                        .fontWeight(.bold)
+                } else {
+                    Text("\(dayNumber)")
+                        .font(.subheadline)
+                        .fontWeight(isToday ? .bold : .regular)
+                        .foregroundColor(isToday ? habit.swiftUIColor : Color.textPrimary(for: colorScheme))
+                }
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -1176,7 +1209,8 @@ struct MonthCalendarView: View {
     }
     
     var body: some View {
-        VStack(spacing: 16) {
+        
+        return VStack(spacing: 16) {
             monthNavigationHeader
             
             if habits.isEmpty {
@@ -1200,7 +1234,13 @@ struct MonthCalendarView: View {
     }
     
     private var monthCalendarGrid: some View {
-        ScrollView {
+        let sortedHabits = habits.sorted(by: { habit1, habit2 in
+            let stats1 = getCompletionStats(for: habit1)
+            let stats2 = getCompletionStats(for: habit2)
+            return stats1.completed > stats2.completed
+        })
+        
+        return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Text("Habit Completions")
@@ -1216,11 +1256,7 @@ struct MonthCalendarView: View {
                     GridItem(.flexible(), spacing: 12),
                     GridItem(.flexible(), spacing: 12)
                 ], spacing: 12) {
-                    ForEach(habits.sorted(by: { habit1, habit2 in
-                        let stats1 = getCompletionStats(for: habit1)
-                        let stats2 = getCompletionStats(for: habit2)
-                        return stats1.completed > stats2.completed
-                    })) { habit in
+                    ForEach(sortedHabits, id: \.id) { habit in
                         RepositoryHabitCard(
                             habit: habit,
                             period: .month,

@@ -92,6 +92,20 @@ struct HeatmapCalendarView: View {
     }
     
     var body: some View {
+        let _ = {
+            let activeHabits = habits.filter { $0.status == .active }
+            let completedHabits = habits.filter { !$0.completions.isEmpty }
+            print("🔍 HeatmapCalendarView Debug:")
+            print("  📊 Total habits received: \(habits.count)")
+            print("  ✅ Active habits: \(activeHabits.count)")
+            print("  ✔️ Habits with completions: \(completedHabits.count)")
+            print("  📅 Period: \(period)")
+            habits.forEach { habit in
+                let completionCount = habit.completions.filter { $0.status == .completed }.count
+                print("    - \(habit.name): status=\(habit.status), completions=\(completionCount)")
+            }
+        }()
+        
         if habits.isEmpty {
             VStack(spacing: 12) {
                 Image(systemName: "calendar.badge.exclamationmark")
