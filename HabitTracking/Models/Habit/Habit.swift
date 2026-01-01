@@ -1,0 +1,887 @@
+//
+//  Habit.swift
+//  HabitTracking
+//
+//  Created by Cuneyt Yildirim on 2025-12-31.
+//
+ 
+import Foundation
+import SwiftData
+import SwiftUI
+
+@Model
+final class Habit {
+    var id: UUID
+    var name: String
+    var habitDescription: String?
+    var category: HabitCategory
+    var frequency: HabitFrequency
+    var status: HabitStatus
+    var type: HabitType
+    var entries:[Date]
+
+    // Target and measurement
+    var targetValue: Int
+    var unit: String?
+    var isQuantifiable: Bool
+
+    // Scheduling
+    var reminderTime: Date?
+    var isReminderEnabled: Bool
+    var customFrequencyDays: [WeekDay]?  // For custom frequency
+    var monthlyDay: Int?  // For monthly habits (1-31)
+
+    // Visual customization
+    var colorHex: String
+    var icon: String
+
+    // Metadata
+    var createdAt: Date
+    var updatedAt: Date
+    var startDate: Date
+    var endDate: Date?
+    var notes: String?
+    var lastCompletedDate: Date?
+
+    // Statistics
+    var currentStreak: Int
+    var longestStreak: Int
+    var totalCompletions: Int
+    var totalAttempts: Int
+    
+    // Relationships
+    @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
+    var completions: [HabitCompletion] = []
+    
+    @Relationship(deleteRule: .cascade, inverse: \HabitActivation.habit)
+    var activations: [HabitActivation] = []
+ 
+
+    init(
+        name: String,
+        habitDescription: String? = nil,
+        category: HabitCategory = .other,
+        frequency: HabitFrequency = .daily,
+        type: HabitType = .boolean,
+        targetValue: Int = 1,
+        unit: String? = nil,
+        colorHex: String = "#007AFF",
+        icon: String = "checkmark.circle.fill",
+        startDate: Date = Date()
+    ) {
+        self.id = UUID()
+        self.name = name
+        self.habitDescription = habitDescription
+        self.category = category
+        self.frequency = frequency
+        self.status = .disactive
+        self.type = type
+        self.targetValue = targetValue
+        self.unit = unit
+        self.isQuantifiable = type != .boolean
+        self.reminderTime = nil
+        self.isReminderEnabled = false
+        self.customFrequencyDays = nil
+        self.monthlyDay = nil
+        self.colorHex = colorHex
+        self.icon = icon
+        self.createdAt = Date()
+        self.updatedAt = Date()
+        self.startDate = startDate
+        self.endDate = nil
+        self.notes = nil
+        self.currentStreak = 0
+        self.longestStreak = 0
+        self.totalCompletions = 0
+        self.totalAttempts = 0
+        self.entries=[]
+    }
+
+    // MARK: - Date Scheduling Logic
+    
+    /// Checks if habit is scheduled for a specific date based on frequency and date range
+    /// - Parameter date: The date to check
+    /// - Returns: True if habit should appear on this date
+    func isScheduledForDate(_ date: Date) -> Bool {
+        let calendar = Calendar.current
+        let startOfDate = calendar.startOfDay(for: date)
+        let startOfHabit = calendar.startOfDay(for: startDate)
+        
+        // Check if date is within habit's active date range
+        guard startOfDate >= startOfHabit else { return false }
+        if let endDate = endDate {
+            let startOfEnd = calendar.startOfDay(for: endDate)
+            guard startOfDate <= startOfEnd else { return false }
+        }
+        
+        // Check if habit is active (not paused, completed, or archived)
+        guard status == .active || status == .disactive else { return false }
+        
+        // Check frequency-based scheduling
+        switch frequency {
+        case .daily:
+            return true
+            
+        case .weekly:
+            guard let customDays = customFrequencyDays, !customDays.isEmpty else {
+                return false
+            }
+            let weekday = calendar.component(.weekday, from: date)
+            return customDays.contains { $0.rawValue == weekday }
+            
+        case .monthly:
+            guard let monthlyDay = monthlyDay else { return false }
+            let day = calendar.component(.day, from: date)
+            return day == monthlyDay
+            
+        case .custom:
+            // Custom frequency uses the same logic as weekly
+            guard let customDays = customFrequencyDays, !customDays.isEmpty else {
+                return false
+            }
+            let weekday = calendar.component(.weekday, from: date)
+            return customDays.contains { $0.rawValue == weekday }
+        }
+    }
+    
+    /// Checks if habit is due today (legacy method for backward compatibility)
+    /// - Parameters:
+    ///   - weekday: Current weekday (1-7, where 1 is Sunday)
+    ///   - dayOfMonth: Current day of month (1-31)
+    /// - Returns: True if habit is due today
+    func isDueToday(weekday: Int, dayOfMonth: Int) -> Bool {
+        return isScheduledForDate(Date())
+    }
+    
+    /// Checks if habit is due today using current date
+    var isDueToday: Bool {
+        return isScheduledForDate(Date())
+    }
+}
+// MARK: - Extensions and Computed Properties
+
+extension Habit {
+    var swiftUIColor: Color {
+        Color(hex: colorHex)
+    }
+
+        var completionRate: Double {
+            guard totalAttempts > 0 else { return 0.0 }
+            return Double(totalCompletions) / Double(totalAttempts)
+        }
+
+    var recentCompletions: [HabitCompletion] {
+        completions
+            .sorted { $0.date > $1.date }
+            .prefix(30)
+            .map { $0 }
+    }
+
+    var todaysCompletion: HabitCompletion? {
+        let today = Calendar.current.startOfDay(for: Date())
+        return completions.first { completion in
+            Calendar.current.isDate(completion.date, inSameDayAs: today)
+        }
+    }
+
+    var todaysActivation: HabitActivation? {
+        let today = Calendar.current.startOfDay(for: Date())
+        return activations.first { completion in
+            Calendar.current.isDate(completion.date, inSameDayAs: today)
+        }
+    }
+
+    var isCompletedToday: Bool {
+        todaysCompletion?.status == .completed
+    }
+    var isStartedToday: Bool {
+        todaysActivation?.status == .activated
+    }
+
+    var nextDueDate: Date? {
+        let calendar = Calendar.current
+        let now = Date()
+
+        switch frequency {
+        case .daily:
+            return calendar.startOfDay(for: now)
+        case .weekly:
+            guard let customDays = customFrequencyDays, !customDays.isEmpty
+            else {
+                return calendar.dateInterval(of: .weekOfYear, for: now)?.start
+            }
+            // Find next occurrence of any custom day
+            for i in 0..<7 {
+                if let futureDate = calendar.date(
+                    byAdding: .day,
+                    value: i,
+                    to: now
+                ) {
+                    let weekday = calendar.component(.weekday, from: futureDate)
+                    if customDays.contains(
+                        WeekDay(rawValue: weekday) ?? .sunday
+                    ) {
+                        return calendar.startOfDay(for: futureDate)
+                    }
+                }
+            }
+            return nil
+        case .monthly:
+            let targetDay = monthlyDay ?? 1
+            let currentMonth = calendar.dateInterval(of: .month, for: now)
+            if let monthStart = currentMonth?.start,
+                let targetDate = calendar.date(
+                    byAdding: .day,
+                    value: targetDay - 1,
+                    to: monthStart
+                ),
+                targetDate >= now
+            {
+                return targetDate
+            } else {
+                // Next month
+                if let nextMonth = calendar.date(
+                    byAdding: .month,
+                    value: 1,
+                    to: now
+                ),
+                    let nextMonthStart = calendar.dateInterval(
+                        of: .month,
+                        for: nextMonth
+                    )?.start
+                {
+                    return calendar.date(
+                        byAdding: .day,
+                        value: targetDay - 1,
+                        to: nextMonthStart
+                    )
+                }
+            }
+            return nil
+        case .custom:
+            return nil  // Handle custom logic elsewhere
+        }
+    }
+
+    func updateStreak() {
+        let sortedCompletions =
+            completions
+            .filter { $0.status == .completed }
+            .sorted { $0.date > $1.date }
+
+        var streak = 0
+        let calendar = Calendar.current
+        var currentDate = Date()
+
+        for completion in sortedCompletions {
+            if calendar.isDate(completion.date, inSameDayAs: currentDate)
+                || calendar.isDate(
+                    completion.date,
+                    inSameDayAs: calendar.date(
+                        byAdding: .day,
+                        value: -1,
+                        to: currentDate
+                    ) ?? currentDate
+                )
+            {
+                streak += 1
+                currentDate =
+                    calendar.date(byAdding: .day, value: -1, to: currentDate)
+                    ?? currentDate
+            } else {
+                break
+            }
+        }
+
+        currentStreak = streak
+        longestStreak = max(longestStreak, streak)
+        updatedAt = Date()
+    }
+
+    func getCompletionStatus(for date: Date) -> CompletionStatus? {
+        let calendar = Calendar.current
+        return completions.first { completion in
+            calendar.isDate(completion.date, inSameDayAs: date)
+        }?.status
+    }
+
+    func getProgress(for period: DateInterval) -> Double {
+        let relevantCompletions = completions.filter { completion in
+            period.contains(completion.date) && completion.status == .completed
+        }
+
+        let expectedCompletions = getExpectedCompletions(for: period)
+        guard expectedCompletions > 0 else { return 0.0 }
+
+        return Double(relevantCompletions.count) / Double(expectedCompletions)
+    }
+
+    func getExpectedCompletions(for period: DateInterval) -> Int {
+        let calendar = Calendar.current
+        let days =
+            calendar.dateComponents([.day], from: period.start, to: period.end)
+            .day ?? 0
+
+        switch frequency {
+        case .daily:
+            return days
+        case .weekly:
+            return days / 7
+        case .monthly:
+            let months =
+                calendar.dateComponents(
+                    [.month],
+                    from: period.start,
+                    to: period.end
+                ).month ?? 0
+            return months
+        case .custom:
+            guard let customDays = customFrequencyDays else { return 0 }
+            var count = 0
+            var currentDate = period.start
+
+            while currentDate <= period.end {
+                let weekday = calendar.component(.weekday, from: currentDate)
+                if customDays.contains(WeekDay(rawValue: weekday) ?? .sunday) {
+                    count += 1
+                }
+                currentDate =
+                    calendar.date(byAdding: .day, value: 1, to: currentDate)
+                    ?? currentDate
+            }
+            return count
+        }
+    }
+
+  
+
+    func skipToday() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+
+        // Check if already has a completion for today
+        guard
+            completions.first(where: {
+                calendar.isDate($0.date, inSameDayAs: today)
+            }) == nil
+        else {
+            return
+        }
+
+        let completion = HabitCompletion(
+            habit: self,
+            date: Date(),
+            value: 0,
+            status: .skipped
+        )
+
+        completions.append(completion)
+        totalAttempts += 1
+        updatedAt = Date()
+    }
+    func completeToday(
+        value: Int? = nil,
+        notes: String? = nil,
+        mood: Int? = nil
+    ) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+
+        // Remove any existing completion for today
+        completions.removeAll { calendar.isDate($0.date, inSameDayAs: today) }
+
+        let completionValue = value ?? (type == .boolean ? 1 : targetValue)
+        let status: CompletionStatus =
+            completionValue >= targetValue ? .completed : .partial
+
+        let completion = HabitCompletion(
+            habit: self,
+            date: Date(),
+            value: completionValue,
+            status: status,
+            notes: notes,
+            mood: mood
+        )
+
+        completions.append(completion)
+
+        if status == .completed {
+            totalCompletions += 1
+            lastCompletedDate = Date()
+        }
+        totalAttempts += 1
+
+        updateStreak()
+        updatedAt = Date()
+    }
+}
+
+extension Habit {
+    static var sampleHabits: [Habit] {
+        [
+                Habit(
+                    name: "Gym Workout",
+                    habitDescription: "Strength training and cardio at the gym",
+                    category: .fitness,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 3,
+                    unit: "days",
+                    colorHex: "#FF6B6B",
+                    icon: "figure.strengthtraining.traditional",
+                    startDate: Date().addingTimeInterval(-7 * 24 * 60 * 60) // Started 1 week ago
+                ),
+                
+                Habit(
+                    name: "Meal Prep Sunday",
+                    habitDescription: "Prepare healthy meals for the week",
+                    category: .health,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 1,
+                    unit: nil,
+                    colorHex: "#4ECDC4",
+                    icon: "takeoutbag.and.cup.and.straw",
+                    startDate: Date().addingTimeInterval(-14 * 24 * 60 * 60) // Started 2 weeks ago
+                ),
+                
+                Habit(
+                    name: "Budget Review",
+                    habitDescription: "Track expenses and update budget",
+                    category: .finance,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 30,
+                    unit: "minutes",
+                    colorHex: "#FFD166",
+                    icon: "dollarsign.circle",
+                    startDate: Date().addingTimeInterval(-21 * 24 * 60 * 60) // Started 3 weeks ago
+                ),
+                
+                Habit(
+                    name: "House Cleaning",
+                    habitDescription: "Deep clean the house",
+                    category: .productivity,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 1,
+                    unit: nil,
+                    colorHex: "#06D6A0",
+                    icon: "house",
+                    startDate: Date().addingTimeInterval(-30 * 24 * 60 * 60) // Started 30 days ago
+                ),
+                
+                Habit(
+                    name: "Team Meeting",
+                    habitDescription: "Weekly team sync and planning",
+                    category: .creativity,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 60,
+                    unit: "minutes",
+                    colorHex: "#118AB2",
+                    icon: "person.2",
+                    startDate: Date().addingTimeInterval(-60 * 24 * 60 * 60) // Started 60 days ago
+                ),
+                
+                Habit(
+                    name: "Family Dinner",
+                    habitDescription: "Family dinner without distractions",
+                    category: .social,
+                    frequency: .weekly,
+                    type: .boolean,
+                    targetValue: 1,
+                    unit: nil,
+                    colorHex: "#EF476F",
+                    icon: "fork.knife",
+                    startDate: Date().addingTimeInterval(-90 * 24 * 60 * 60) // Started 90 days ago
+                ),
+                
+                Habit(
+                    name: "Podcast Recording",
+                    habitDescription: "Record weekly podcast episode",
+                    category: .mindfulness,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 90,
+                    unit: "minutes",
+                    colorHex: "#9B5DE5",
+                    icon: "mic",
+                    startDate: Date().addingTimeInterval(-120 * 24 * 60 * 60) // Started 120 days ago
+                ),
+                
+                Habit(
+                    name: "Language Practice",
+                    habitDescription: "Spanish conversation practice",
+                    category: .learning,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 120,
+                    unit: "minutes",
+                    colorHex: "#00BBF9",
+                    icon: "bubble.left.and.bubble.right",
+                    startDate: Date().addingTimeInterval(-45 * 24 * 60 * 60) // Started 45 days ago
+                ),
+                
+                Habit(
+                    name: "Gardening",
+                    habitDescription: "Water and maintain garden plants",
+                    category: .creativity,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 60,
+                    unit: "minutes",
+                    colorHex: "#2ECC71",
+                    icon: "leaf",
+                    startDate: Date().addingTimeInterval(-180 * 24 * 60 * 60) // Started 180 days ago
+                ),
+                
+                Habit(
+                    name: "Grocery Shopping",
+                    habitDescription: "Weekly grocery shopping trip",
+                    category: .other,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 1,
+                    unit: nil,
+                    colorHex: "#F39C12",
+                    icon: "cart",
+                    startDate: Date().addingTimeInterval(-15 * 24 * 60 * 60) // Started 15 days ago
+                ),
+                
+                Habit(
+                    name: "Book Club Reading",
+                    habitDescription: "Weekly reading for book club",
+                    category: .learning,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 50,
+                    unit: "pages",
+                    colorHex: "#3498DB",
+                    icon: "book",
+                    startDate: Date().addingTimeInterval(-75 * 24 * 60 * 60) // Started 75 days ago
+                ),
+                
+                Habit(
+                    name: "Meditation Group",
+                    habitDescription: "Weekly meditation session with group",
+                    category: .mindfulness,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 45,
+                    unit: "minutes",
+                    colorHex: "#9B59B6",
+                    icon: "brain.head.profile",
+                    startDate: Date().addingTimeInterval(-100 * 24 * 60 * 60) // Started 100 days ago
+                ),
+                
+                Habit(
+                    name: "Car Maintenance",
+                    habitDescription: "Weekly car wash and check",
+                    category: .productivity,
+                    frequency: .weekly,
+                    type: .boolean,
+                    targetValue: 1,
+                    unit: nil,
+                    colorHex: "#E74C3C",
+                    icon: "car",
+                    startDate: Date().addingTimeInterval(-50 * 24 * 60 * 60) // Started 50 days ago
+                ),
+                
+                Habit(
+                    name: "Social Media Planning",
+                    habitDescription: "Plan weekly social media content",
+                    category: .mindfulness,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 120,
+                    unit: "minutes",
+                    colorHex: "#1ABC9C",
+                    icon: "square.and.arrow.up",
+                    startDate: Date().addingTimeInterval(-85 * 24 * 60 * 60) // Started 85 days ago
+                ),
+                
+                Habit(
+                    name: "Volunteer Work",
+                    habitDescription: "Weekly volunteering at food bank",
+                    category: .social,
+                    frequency: .weekly,
+                    type: .periodic,
+                    targetValue: 180,
+                    unit: "minutes",
+                    colorHex: "#E67E22",
+                    icon: "hands.clap",
+                    startDate: Date().addingTimeInterval(-200 * 24 * 60 * 60) // Started 200 days ago
+                ),
+                    Habit(
+                name: "Drink Water",
+                habitDescription: "Stay hydrated throughout the day",
+                category: .health,
+                frequency: .daily,
+                type: .numeric,
+                targetValue: 8,
+                unit: "glasses",
+                colorHex: "#007AFF",
+                icon: "drop.fill"
+            ),
+            Habit(
+                name: "Exercise",
+                habitDescription: "Stay active with daily movement",
+                category: .fitness,
+                frequency: .daily,
+                type: .duration,
+                targetValue: 30,
+                unit: "minutes",
+                colorHex: "#FF3B30",
+                icon: "figure.run"
+            ),
+            Habit(
+                name: "Read",
+                habitDescription: "Read for personal growth and enjoyment",
+                category: .learning,
+                frequency: .daily,
+                type: .duration,
+                targetValue: 20,
+                unit: "minutes",
+                colorHex: "#5856D6",
+                icon: "book.fill"
+            ),
+            Habit(
+                name: "Meditate",
+                habitDescription: "Practice mindfulness and reduce stress",
+                category: .mindfulness,
+                frequency: .daily,
+                type: .boolean,
+                targetValue: 1,
+                colorHex: "#34C759",
+                icon: "leaf.fill"
+            ),
+            Habit(
+                name: "Review Finances",
+                habitDescription: "Check and manage financial goals",
+                category: .finance,
+                frequency: .weekly,
+                type: .boolean,
+                targetValue: 1,
+                colorHex: "#32D74B",
+                icon: "chart.line.uptrend.xyaxis"
+            ),
+            Habit(
+                name: "Morning Routine",
+                habitDescription: "Complete morning routine including making bed, stretching, and planning",
+                category: .health,
+                frequency: .daily,
+                type: .boolean,
+                targetValue: 1,
+                unit: nil,
+                colorHex: "#FF6B6B",
+                icon: "sunrise.fill",
+                startDate: Date().addingTimeInterval(-30 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Daily Exercise",
+                habitDescription: "30 minutes of physical activity",
+                category: .fitness,
+                frequency: .daily,
+                type: .periodic,
+                targetValue: 30,
+                unit: "minutes",
+                colorHex: "#4ECDC4",
+                icon: "figure.run",
+                startDate: Date().addingTimeInterval(-45 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Meditation",
+                habitDescription: "10 minutes of mindfulness meditation",
+                category: .mindfulness,
+                frequency: .daily,
+                type: .periodic,
+                targetValue: 10,
+                unit: "minutes",
+                colorHex: "#45B7D1",
+                icon: "brain.head.profile",
+                startDate: Date().addingTimeInterval(-60 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Drink Water",
+                habitDescription: "Drink 8 glasses of water daily",
+                category: .health,
+                frequency: .daily,
+                type: .periodic,
+                targetValue: 8,
+                unit: "glasses",
+                colorHex: "#3498DB",
+                icon: "drop.fill",
+                startDate: Date().addingTimeInterval(-15 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Read Daily",
+                habitDescription: "Read for at least 20 minutes",
+                category: .learning,
+                frequency: .daily,
+                type: .periodic,
+                targetValue: 20,
+                unit: "minutes",
+                colorHex: "#9B59B6",
+                icon: "book.fill",
+                startDate: Date().addingTimeInterval(-90 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Journal Writing",
+                habitDescription: "Write in gratitude journal",
+                category: .creativity,
+                frequency: .daily,
+                type: .boolean,
+                targetValue: 1,
+                unit: nil,
+                colorHex: "#E74C3C",
+                icon: "pencil",
+                startDate: Date().addingTimeInterval(-120 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Healthy Breakfast",
+                habitDescription: "Eat a nutritious breakfast",
+                category: .health,
+                frequency: .daily,
+                type: .boolean,
+                targetValue: 1,
+                unit: nil,
+                colorHex: "#2ECC71",
+                icon: "fork.knife",
+                startDate: Date().addingTimeInterval(-10 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Evening Planning",
+                habitDescription: "Plan next day's tasks",
+                category: .productivity,
+                frequency: .daily,
+                type: .boolean,
+                targetValue: 1,
+                unit: nil,
+                colorHex: "#F39C12",
+                icon: "list.bullet",
+                startDate: Date().addingTimeInterval(-25 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Skincare Routine",
+                habitDescription: "Complete morning and evening skincare",
+                category: .health,
+                frequency: .daily,
+                type: .boolean,
+                targetValue: 1,
+                unit: nil,
+                colorHex: "#E84393",
+                icon: "face.smiling",
+                startDate: Date().addingTimeInterval(-7 * 24 * 60 * 60)
+            ),
+            
+            Habit(
+                name: "Walking",
+                habitDescription: "Walk 10,000 steps",
+                category: .fitness,
+                frequency: .daily,
+                type: .duration,
+                targetValue: 10000,
+                unit: "steps",
+                colorHex: "#1ABC9C",
+                icon: "figure.walk",
+                startDate: Date().addingTimeInterval(-180 * 24 * 60 * 60)
+            )
+        ]
+    }
+}
+
+extension Habit {
+    static func activeHabits() -> Predicate<Habit> {
+        #Predicate<Habit> { habit in
+            habit.status.rawValue == "active"
+        }
+    }
+
+//    static func habitsForCategory(_ category: HabitCategory) -> Predicate<Habit>
+//    {
+//        #Predicate<Habit> { habit in
+//            habit.category == category
+//        }
+//    }
+
+    static func habitsForFrequency(_ frequency: HabitFrequency) -> Predicate<
+        Habit
+    > {
+        #Predicate<Habit> { habit in
+            habit.frequency == frequency
+        }
+    }
+
+    static func habitsWithStreak(minimum: Int) -> Predicate<Habit> {
+        #Predicate<Habit> { habit in
+            habit.currentStreak >= minimum
+        }
+    }
+    
+}
+
+extension Habit {
+    /// SwiftData predicate to fetch habits scheduled for a specific date
+    /// Note: This predicate checks date ranges and basic frequency, but complex frequency logic
+    /// (like weekly custom days) should be filtered in memory after fetching
+    /// - Parameter date: The date to check
+    /// - Returns: A predicate that can be used with FetchDescriptor
+    static func habitsScheduledForDate(_ date: Date) -> Predicate<Habit> {
+        let calendar = Calendar.current
+        let startOfDate = calendar.startOfDay(for: date)
+        let endOfDate = calendar.date(byAdding: .day, value: 1, to: startOfDate)!
+        
+        return #Predicate<Habit> { habit in
+            habit.startDate <= endOfDate &&
+            (habit.endDate == nil || habit.endDate! >= startOfDate) &&
+            (habit.status.rawValue == "active" || habit.status.rawValue == "disActive")
+        }
+    }
+    
+    /// SwiftData predicate to fetch active habits scheduled for a specific date
+    /// - Parameter date: The date to check
+    /// - Returns: A predicate that can be used with FetchDescriptor
+    static func activeHabitsScheduledForDate(_ date: Date) -> Predicate<Habit> {
+        let calendar = Calendar.current
+        let startOfDate = calendar.startOfDay(for: date)
+        let endOfDate = calendar.date(byAdding: .day, value: 1, to: startOfDate)!
+        
+        return #Predicate<Habit> { habit in
+            habit.startDate <= endOfDate &&
+            (habit.endDate == nil || habit.endDate! >= startOfDate) &&
+            habit.status.rawValue == "active"
+        }
+    }
+    
+    /// SwiftData predicate to fetch active habits scheduled for a specific date with category filter
+    /// - Parameters:
+    ///   - date: The date to check
+    ///   - category: Category to filter by
+    /// - Returns: A predicate that can be used with FetchDescriptor
+    static func activeHabitsScheduledForDate(_ date: Date, category: HabitCategory) -> Predicate<Habit> {
+        let calendar = Calendar.current
+        let startOfDate = calendar.startOfDay(for: date)
+        let endOfDate = calendar.date(byAdding: .day, value: 1, to: startOfDate)!
+        
+        return #Predicate<Habit> { habit in
+            habit.startDate <= endOfDate &&
+            (habit.endDate == nil || habit.endDate! >= startOfDate) &&
+            habit.status.rawValue == "active" &&
+            habit.category == category
+        }
+    }
+}
+extension Calendar {
+    func startOfDay(for date: Date) -> Date {
+        return self.date(bySettingHour: 0, minute: 0, second: 0, of: date)!
+    }
+}

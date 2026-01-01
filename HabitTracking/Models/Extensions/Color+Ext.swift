@@ -1,0 +1,353 @@
+//
+//  Color_Ext.swift
+//  HabitTracking
+//
+//  Created by Cuneyt Yildirim on 2025-12-31.
+//
+
+import Foundation
+import SwiftUI
+
+extension Color {
+    init(hex: String) {
+        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: hex).scanHexInt64(&int)
+        let a, r, g, b: UInt64
+        switch hex.count {
+        case 3: // RGB (12-bit)
+            (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
+        case 6: // RGB (24-bit)
+            (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
+        case 8: // ARGB (32-bit)
+            (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
+        default:
+            (a, r, g, b) = (255, 0, 0, 0)
+        }
+        self.init(
+            .sRGB,
+            red: Double(r) / 255,
+            green: Double(g) / 255,
+            blue:  Double(b) / 255,
+            opacity: Double(a) / 255
+        )
+    }
+    
+    // MARK: - Brand Colors
+    
+    static let yellow = Color(red: 0.965, green: 0.984, blue: 0.478)
+    static let orange = Color(red: 1.0, green: 0.561, blue: 0.0)
+    static let greenYellow = Color(red: 0.714, green: 0.961, blue: 0.0)
+    static let yellowGreen = Color(red: 0.0, green: 1.0, blue: 0.612)
+    static let cyan = Color(red: 0.0, green: 1.0, blue: 0.871)
+    static let green = Color(red: 0.031, green: 0.796, blue: 0.0)
+    static let teal = Color(red: 0.071, green: 0.6, blue: 0.565)
+    static let pink = Color(red: 1.0, green: 0.176, blue: 0.820)
+    static let purple = Color(red: 0.6, green: 0.161, blue: 0.918)
+    
+    // MARK: - Base Color Variables (Reusable)
+      
+    // Base Colors - Light Mode (Cool Slates)
+     static let iceWhite = Color(hex: "#a6b5b5")         // Background
+     static let slateLight1 = Color(hex: "#F1F5F9")      // Surface
+     static let slateLight2 = Color(hex: "#E2E8F0")      // Elements
+     static let slateLight3 = Color(hex: "#CBD5E1")      // Borders
+     static let slateLight4 = Color(hex: "#94A3B8")      // Muted Icons
+
+    // Base Colors - Dark Mode (Deep Midnight)
+     static let midnight = Color(hex: "#3d4747")        // Deep Background
+     static let midnightElevated = Color(hex: "#0F172A") // Card Surface
+     static let midnightAlt = Color(hex: "#1E293B")      // Input Background
+     static let midnightLighter = Color(hex: "#334155")   // Borders
+     static let midnightMuted = Color(hex: "#475569")     // Subtle Details
+
+    // Text Tones
+     static let textPrimaryLight = Color(hex: "#0F172A")
+     static let textSecondaryLight = Color(hex: "#64748B")
+     static let textPrimaryDark = Color(hex: "#F8FAFC")
+     static let textSecondaryDark = Color(hex: "#94A3B8")
+
+    // Accent/System (Electric Indigo)
+     static let indigoPrimary = Color(hex: "#6366F1")
+     static let indigoBright = Color(hex: "#818CF8")     // For Dark Mode glows
+     static let indigoDeep = Color(hex: "#4F46E5")       // For pressed states
+    // MARK: - Background Colors
+    
+    // Light Mode Backgrounds
+    static let lightBackground = iceWhite
+    static let lightBackgroundSec = slateLight1
+    static let lightBackgroundTer = slateLight2
+    
+    // Dark Mode Backgrounds
+    static let darkBackground = midnight
+    static let darkBackgroundSec = midnightElevated
+    static let darkBackgroundTer = midnightAlt
+    
+    // MARK: - Accent Colors
+    
+    static let accent = Color.orange
+    static let accentSecondary = Color(hex: "#FF9500")
+ 
+    // MARK: - Text Colors
+    
+    // Dark Mode Text
+ 
+    static let textTertiaryDark = textPrimaryDark.opacity(0.6) // #EBEBF599 equivalent
+    static let textQuaternaryDark = textSecondaryDark.opacity(0.3) // #EBEBF54D equivalent
+    
+    // MARK: - Border Colors
+    
+    // Light Mode Borders
+    static let primaryBorderLight = slateLight3
+    static let secondaryBorderLight = slateLight4
+    
+    // Dark Mode Borders
+    static let primaryBorderDark = textPrimaryDark
+    static let secondaryBorderDark = textSecondaryDark
+    
+    // MARK: - Card Colors
+    
+    // Light Mode Cards
+    static let primaryCardLight = white
+    static let secondaryCardLight = slateLight1
+    
+    // Dark Mode Cards
+    static let primaryCardDark = midnightElevated
+    static let secondaryCardDark = midnightAlt
+    
+    // MARK: - Shadow Colors
+    
+    // Light Mode Shadows
+    static let primaryShadowLight = Color.black.opacity(0.15)
+    static let secondaryShadowLight = Color.black.opacity(0.08)
+    
+    // Dark Mode Shadows
+    static let primaryShadowDark = Color.black.opacity(0.4)
+    static let secondaryShadowDark = Color.black.opacity(0.2)
+    
+    // MARK: - Button Colors
+    
+    // Primary Button - Light Mode
+    static let buttonPrimaryLight =  indigoPrimary
+    static let buttonPrimaryTextLight = white
+    
+    // Primary Button - Dark Mode
+    static let buttonPrimaryDark = indigoBright
+    static let buttonPrimarytextPrimaryDark = white
+    
+    // Secondary Button - Light Mode
+    static let buttonSecondaryLight = slateLight1
+    static let buttonSecondaryTextLight = indigoDeep
+    
+    // Secondary Button - Dark Mode
+    static let buttonSecondaryDark = midnightAlt
+    static let buttonSecondarytextPrimaryDark = indigoDeep
+    
+    // Tertiary Button - Light Mode
+    static let buttonTertiaryLight = Color.clear
+    static let buttonTertiaryTextLight = indigoDeep
+    
+    // Tertiary Button - Dark Mode
+    static let buttonTertiaryDark = Color.clear
+    static let buttonTertiarytextPrimaryDark = indigoDeep
+    
+    static let darkShadow = Color.darkBackground
+    static let lightShadow = Color.lightBackground
+    
+}
+
+// MARK: - LinearGradient Extensions
+
+extension LinearGradient {
+    // MARK: - Base Gradient Colors (Reusable)
+    
+    static let transparent = LinearGradient(
+        colors: [Color.clear],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let darkBackPrimary = LinearGradient(
+        colors: [Color.darkBackground,Color.darkBackgroundSec],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let lightBackPrimary = LinearGradient(
+        colors: [Color.lightBackground,Color.lightBackgroundSec],// slateLight1Color],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+        
+    static let darkShadow = LinearGradient(
+        colors: [Color.lightBackground,Color.lightBackgroundSec],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let lightShadow = LinearGradient(
+        colors: [Color.darkBackground,Color.darkBackgroundSec],// slateLight1Color],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let darkBackSec = LinearGradient(
+        colors: [Color.darkBackgroundSec,Color.darkBackgroundTer],// midnightAltColor],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let lightBackSec = LinearGradient(
+        colors: [Color.lightBackgroundSec,Color.lightBackgroundTer],// slateLight2Color],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let darkBackTer = LinearGradient(
+        colors: [Color.darkBackgroundTer, Color.lightBackground],// textPrimaryDarkColor],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let lightBackTer = LinearGradient(
+        colors: [Color.lightBackgroundTer,Color.darkBackground],// slateLight4Color],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+    
+    static let greenToYellow = LinearGradient(
+        colors: [Color.green, Color.yellow],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    
+    static let subtleCard = LinearGradient(
+        colors: [Color.accent.opacity(0.8), Color.gray.opacity(0.1),Color.accentSecondary],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+    
+    static let darkCard = LinearGradient(
+        colors: [Color.darkBackgroundTer,Color.darkBackground],// midnightAltColor],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+    
+    static let accentHighlight = LinearGradient(
+        colors: [Color.orange, Color.pink],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    
+    // Button Gradients - Light Mode
+    static let buttonPrimaryGradientLight = LinearGradient(
+        colors: [Color.primaryCardDark,Color.textPrimaryDark,Color.secondaryCardDark],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    
+    static let buttonSecondaryGradientLight = LinearGradient(
+        colors: [ Color.primaryCardLight, Color.textPrimaryDark, Color.secondaryCardLight  ],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    
+    // Button Gradients - Dark Mode
+    static let buttonPrimaryGradientDark = LinearGradient(
+        colors: [ Color.buttonPrimaryDark, Color.textPrimaryDark,Color.buttonSecondaryDark  ],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+    
+    static let buttonSecondaryGradientDark = LinearGradient(
+        colors: [Color.buttonPrimaryLight, Color.buttonSecondaryDark,Color.buttonPrimaryDark],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+}
+
+// MARK: - Color Helper Functions
+
+extension Color {
+    // MARK: Background Colours
+    static func backgroundTransparent(for scheme: ColorScheme) -> LinearGradient {
+        LinearGradient.transparent
+    }
+
+    static func backgroundPrimary(for scheme: ColorScheme) -> LinearGradient {
+        scheme == .light
+            ? LinearGradient.lightBackPrimary : LinearGradient.darkBackPrimary
+    }
+
+    static func backgroundSecondary(for scheme: ColorScheme) -> LinearGradient {
+        scheme == .light
+            ? LinearGradient.lightBackSec : LinearGradient.darkBackSec
+    }
+    
+    static func transparent(for scheme: ColorScheme) -> LinearGradient {
+        LinearGradient.transparent
+    }
+
+    static func backgroundTertiary(for scheme: ColorScheme) -> LinearGradient {
+        scheme == .light
+            ? LinearGradient.lightBackTer : LinearGradient.darkBackTer
+    }
+    
+    static func backgroundTertiaryColor(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.lightBackgroundTer : Color.darkBackgroundTer
+    }
+
+    static func shadow(for scheme: ColorScheme) ->Color {
+        scheme == .light
+        ? Color.lightShadow : Color.darkShadow
+    }
+
+    // MARK: Text Colours
+    static func textPrimary(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.textPrimaryLight : Color.textPrimaryDark
+    }
+    
+    static func textSecondary(for scheme: ColorScheme) -> Color {
+        scheme == .light
+            ? .textSecondaryLight
+            : .textSecondaryDark
+    }
+    
+    static func textTertiary(for scheme: ColorScheme) -> Color {
+        scheme == .light
+            ? Color.textQuaternaryDark
+            : Color.textTertiaryDark
+    }
+    
+    static func textQuaternary(for scheme: ColorScheme) -> Color {
+        scheme == .light
+            ? Color.textTertiaryDark
+            : Color.textQuaternaryDark
+    }
+
+    // MARK: Selection Color
+    static func isSelected(for scheme: ColorScheme) -> Color {
+        scheme == .light
+            ? Color.white
+            : Color.gray
+    }
+
+    // MARK: Border Colours
+    static func border(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.primaryBorderLight : Color.primaryBorderDark
+    }
+
+    // MARK: Button Colours
+    static func buttonPrimary(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.buttonPrimaryLight : Color.buttonPrimaryDark
+    }
+    
+    static func buttonSecondary(for scheme: ColorScheme) -> Color {
+        scheme == .light
+            ? Color.buttonSecondaryLight : Color.buttonSecondaryDark
+    }
+    
+    static func buttonTertiary(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.buttonTertiaryLight : Color.buttonTertiaryDark
+    }
+}
