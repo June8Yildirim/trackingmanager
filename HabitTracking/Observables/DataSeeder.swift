@@ -46,6 +46,7 @@ class DataSeeder {
     // MARK: - For SwiftUI Previews
     
     /// Creates a ModelContainer with sample data for SwiftUI Previews
+    @MainActor
     static func previewContainer() -> ModelContainer {
         let schema = Schema([
             Habit.self,
