@@ -11,52 +11,90 @@ import SwiftUI
 
 @Model
 final class Habit {
-    var id: UUID
-    var name: String
-    var habitDescription: String?
-    var category: HabitCategory
-    var frequency: HabitFrequency
-    var status: HabitStatus
-    var type: HabitType
-    var entries:[Date]
-
-    // Target and measurement
-    var targetValue: Int
-    var unit: String?
-    var isQuantifiable: Bool
-
-    // Scheduling
-    var reminderTime: Date?
-    var isReminderEnabled: Bool
-    var customFrequencyDays: [WeekDay]?  // For custom frequency
-    var monthlyDay: Int?  // For monthly habits (1-31)
-
-    // Visual customization
-    var colorHex: String
-    var icon: String
-
-    // Metadata
-    var createdAt: Date
-    var updatedAt: Date
-    var startDate: Date
-    var endDate: Date?
-    var notes: String?
-    var lastCompletedDate: Date?
-
-    // Statistics
-    var currentStreak: Int
-    var longestStreak: Int
-    var totalCompletions: Int
-    var totalAttempts: Int
+    var id: UUID = UUID()
+        var name: String = ""
+        var habitDescription: String? = nil
+        var category: HabitCategory = HabitCategory.other  // Use your default category
+        var frequency: HabitFrequency = HabitFrequency.daily  // Use your default frequency
+        var status: HabitStatus = HabitStatus.active  // Use your default status
+        var type: HabitType = HabitType.boolean  // Use your default type
+        var entries: [Date] = []
+        
+        // Target and measurement
+        var targetValue: Int = 1
+        var unit: String? = nil
+        var isQuantifiable: Bool = false
+        
+        // Scheduling
+        var reminderTime: Date? = nil
+        var isReminderEnabled: Bool = false
+        var customFrequencyDays: [WeekDay]? = nil
+        var monthlyDay: Int? = nil
+        
+        // Visual customization
+        var colorHex: String = "#007AFF"
+        var icon: String = "checkmark.circle.fill"
     
-    // Relationships
-    @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
-    var completions: [HabitCompletion] = []
     
-    @Relationship(deleteRule: .cascade, inverse: \HabitActivation.habit)
-    var activations: [HabitActivation] = []
- 
-
+      // Metadata
+      var createdAt: Date = Date()
+      var updatedAt: Date = Date()
+      var startDate: Date = Date()
+      var endDate: Date? = nil
+      var notes: String? = nil
+      var lastCompletedDate: Date? = nil
+      
+      // Statistics
+      var currentStreak: Int = 0
+      var longestStreak: Int = 0
+      var totalCompletions: Int = 0
+      var totalAttempts: Int = 0
+      
+      // Relationships - MUST be optional with ?
+      @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
+      var completions: [HabitCompletion]? = []
+      
+      @Relationship(deleteRule: .cascade, inverse: \HabitActivation.habit)
+      var activations: [HabitActivation]? = []
+    
+//    var id: UUID
+//    var name: String
+//    var habitDescription: String?
+//    var category: HabitCategory
+//    var frequency: HabitFrequency
+//    var status: HabitStatus
+//    var type: HabitType
+//    var entries:[Date]
+//
+//    // Target and measurement
+//    var targetValue: Int
+//    var unit: String?
+//    var isQuantifiable: Bool
+//
+//    // Scheduling
+//    var reminderTime: Date?
+//    var isReminderEnabled: Bool
+//    var customFrequencyDays: [WeekDay]?  // For custom frequency
+//    var monthlyDay: Int?  // For monthly habits (1-31)
+//
+//    // Visual customization
+//    var colorHex: String
+//    var icon: String
+//
+//    // Metadata
+//    var createdAt: Date
+//    var updatedAt: Date
+//    var startDate: Date
+//    var endDate: Date?
+//    var notes: String?
+//    var lastCompletedDate: Date?
+//
+//    // Statistics
+//    var currentStreak: Int
+//    var longestStreak: Int
+//    var totalCompletions: Int
+//    var totalAttempts: Int
+    
     init(
         name: String,
         habitDescription: String? = nil,
@@ -171,7 +209,7 @@ extension Habit {
         }
 
     var recentCompletions: [HabitCompletion] {
-        completions
+       ( completions ?? [])
             .sorted { $0.date > $1.date }
             .prefix(30)
             .map { $0 }
@@ -179,14 +217,14 @@ extension Habit {
 
     var todaysCompletion: HabitCompletion? {
         let today = Calendar.current.startOfDay(for: Date())
-        return completions.first { completion in
+        return (completions ?? []).first { completion in
             Calendar.current.isDate(completion.date, inSameDayAs: today)
         }
     }
 
     var todaysActivation: HabitActivation? {
         let today = Calendar.current.startOfDay(for: Date())
-        return activations.first { completion in
+        return (activations ?? []).first { completion in
             Calendar.current.isDate(completion.date, inSameDayAs: today)
         }
     }
@@ -265,7 +303,7 @@ extension Habit {
 
     func updateStreak() {
         let sortedCompletions =
-            completions
+            (completions ?? [])
             .filter { $0.status == .completed }
             .sorted { $0.date > $1.date }
 
@@ -300,13 +338,13 @@ extension Habit {
 
     func getCompletionStatus(for date: Date) -> CompletionStatus? {
         let calendar = Calendar.current
-        return completions.first { completion in
+        return (completions ?? []).first { completion in
             calendar.isDate(completion.date, inSameDayAs: date)
         }?.status
     }
 
     func getProgress(for period: DateInterval) -> Double {
-        let relevantCompletions = completions.filter { completion in
+        let relevantCompletions = (completions ?? []).filter { completion in
             period.contains(completion.date) && completion.status == .completed
         }
 
@@ -354,31 +392,36 @@ extension Habit {
     }
 
   
-
     func skipToday() {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-
+        
         // Check if already has a completion for today
         guard
-            completions.first(where: {
+            (completions ?? []).first(where: {
                 calendar.isDate($0.date, inSameDayAs: today)
             }) == nil
         else {
             return
         }
-
+        
         let completion = HabitCompletion(
             habit: self,
             date: Date(),
             value: 0,
             status: .skipped
         )
-
-        completions.append(completion)
+        
+        // Fix: Properly append to the optional array
+        if completions == nil {
+            completions = []
+        }
+        completions?.append(completion)
+        
         totalAttempts += 1
         updatedAt = Date()
     }
+    
     func completeToday(
         value: Int? = nil,
         notes: String? = nil,
@@ -386,14 +429,14 @@ extension Habit {
     ) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-
+        
         // Remove any existing completion for today
-        completions.removeAll { calendar.isDate($0.date, inSameDayAs: today) }
-
+        completions?.removeAll { calendar.isDate($0.date, inSameDayAs: today) }
+        
         let completionValue = value ?? (type == .boolean ? 1 : targetValue)
         let status: CompletionStatus =
             completionValue >= targetValue ? .completed : .partial
-
+        
         let completion = HabitCompletion(
             habit: self,
             date: Date(),
@@ -402,15 +445,15 @@ extension Habit {
             notes: notes,
             mood: mood
         )
-
-        completions.append(completion)
-
+        
+        completions?.append(completion)
+        
         if status == .completed {
             totalCompletions += 1
             lastCompletedDate = Date()
         }
+        
         totalAttempts += 1
-
         updateStreak()
         updatedAt = Date()
     }

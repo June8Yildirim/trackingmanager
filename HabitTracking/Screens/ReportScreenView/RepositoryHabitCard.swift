@@ -10,7 +10,7 @@ import SwiftData
 
 struct RepositoryHabitCard: View {
     let habit: Habit
-    let period: ReportView.TimePeriod
+    let period: ReportScreen.TimePeriod
     let colorScheme: ColorScheme
     
     @State private var cachedGrid: [Bool] = []
@@ -32,7 +32,7 @@ struct RepositoryHabitCard: View {
     }
     
     private var completionStats: (completed: Int, expected: Int, rate: Double) {
-        let newKey = "\(habit.id)-\(period.rawValue)-\(habit.completions.count)"
+        let newKey = "\(habit.id)-\(period.rawValue)-\((habit.completions ?? []).count)"
         if newKey != cacheKey {
             updateCache()
         }
@@ -40,7 +40,7 @@ struct RepositoryHabitCard: View {
     }
     
     private var completionGrid: [Bool] {
-        let newKey = "\(habit.id)-\(period.rawValue)-\(habit.completions.count)"
+        let newKey = "\(habit.id)-\(period.rawValue)-\((habit.completions ?? []).count)"
         if newKey != cacheKey {
             updateCache()
         }
@@ -51,7 +51,7 @@ struct RepositoryHabitCard: View {
         let calendar = Calendar.current
         let period = periodInterval
         let expected = habit.getExpectedCompletions(for: period)
-        let completed = habit.completions.filter { completion in
+        let completed = (habit.completions ?? []).filter { completion in
             period.contains(completion.date) && completion.status == .completed
         }.count
         
@@ -59,7 +59,7 @@ struct RepositoryHabitCard: View {
         cachedStats = (completed, expected, rate)
         
         // Optimize grid computation by pre-filtering completions
-        let relevantCompletions = habit.completions.filter { completion in
+        let relevantCompletions = (habit.completions ?? []).filter { completion in
             completion.status == .completed
         }
         let completionDates = Set(relevantCompletions.map { calendar.startOfDay(for: $0.date) })
@@ -67,7 +67,7 @@ struct RepositoryHabitCard: View {
         print("🔍 RepositoryHabitCard.updateCache - \(habit.name):")
         print("  Period: \(self.period)")
         print("  Completed: \(completed), Expected: \(expected)")
-        print("  Total completions in habit: \(habit.completions.count)")
+        print("  Total completions in habit: \((habit.completions ?? []).count)")
         print("  Relevant completions: \(relevantCompletions.count)")
         print("  Completion dates: \(completionDates.count)")
         
@@ -108,7 +108,7 @@ struct RepositoryHabitCard: View {
             cachedGrid = []
         }
         
-        cacheKey = "\(habit.id)-\(self.period.rawValue)-\(habit.completions.count)"
+        cacheKey = "\(habit.id)-\(self.period.rawValue)-\((habit.completions ?? []).count)"
     }
     
     var body: some View {

@@ -10,18 +10,16 @@ import SwiftData
 
 @Model
 final class HabitTag {
-    var id: UUID
-    var name: String
-    var color: String?
+    var id: UUID = UUID()
+    var name: String = ""
+    var color: String? = nil
     
     init(
         name: String,
         color: String? = nil
     ) {
-        self.id = UUID()
         self.name = name
         self.color = color
     }
 }
-
 

@@ -11,7 +11,7 @@ import Charts
 
 struct MoodTrendChart: View {
     @Query(sort: \Mood.moodDate, order: .reverse) private var moods: [Mood]
-    let period: ReportView.TimePeriod
+    let period: ReportScreen.TimePeriod
     
     private var chartData: [(date: Date, value: Int)] {
         let periodInterval = ReportViewUtils.getPeriodDates(for: period)

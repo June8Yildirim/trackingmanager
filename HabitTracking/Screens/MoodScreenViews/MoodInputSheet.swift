@@ -8,80 +8,6 @@
 import SwiftData
 import SwiftUI
 
-
-// Mood Selection Sheet
-struct MoodSelectionSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let selectedDate: Date
-    @Binding var selectedMood: MoodType?
-    @Binding var noteText: String
-    @Binding var showingNoteInput: Bool
-    @Binding var showingMoodSelection: Bool
-
-    var body: some View {
-        NavigationView {
-            VStack {
-                Text(
-                    "Select Mood for \(selectedDate.formatted(date: .abbreviated, time: .omitted))"
-                )
-                .font(.headline)
-                .padding()
-
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible()), count: 3),
-                    spacing: 16
-                ) {
-                    ForEach(MoodType.allCases, id: \.self) { mood in
-                        Button(action: {
-                            selectedMood = mood
-                            showingNoteInput = true
-                            showingMoodSelection = false
-                        }) {
-                            VStack {
-                                Text(mood.emoji)
-                                    .font(.system(size: 32))
-                                Text(mood.rawValue.capitalized)
-                                    .font(.caption)
-                                    .foregroundColor(.primary)
-                            }
-                            .frame(width: 80, height: 80)
-                            .background(
-                                selectedMood == mood
-                                    ? mood.color.opacity(0.3)
-                                    : Color.gray.opacity(0.1)
-                            )
-                            .cornerRadius(12)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(
-                                        selectedMood == mood
-                                            ? mood.color : Color.clear,
-                                        lineWidth: 2
-                                    )
-                            )
-                        }
-                    }
-                }
-                .padding()
-
-                Spacer()
-
-                Button("Cancel") {
-                    dismiss()
-                }
-                .padding()
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-            }
-        }
-    }
-}
 // Note Input Sheet
 struct NoteInputSheet: View {
     @Query(sort: \Mood.moodDate, order: .reverse) private var moods: [Mood]
@@ -90,8 +16,8 @@ struct NoteInputSheet: View {
     let selectedDate: Date
     @Binding var selectedMood: MoodType?
     @Binding var noteText: String
-    @Binding var showingNoteInput: Bool
-    private let calendar = Calendar.current
+    @Binding var isShowingMood: Bool
+     private let calendar = Calendar.current
 
     var body: some View {
         NavigationView {
@@ -133,7 +59,7 @@ struct NoteInputSheet: View {
                     Button("Save") {
                         saveMood(note: noteText.isEmpty ? nil : noteText)
                     }
-                    .disabled(selectedMood == nil)
+               //     .disabled(selectedMood == nil)
                 }
             }
         }
@@ -167,7 +93,7 @@ struct NoteInputSheet: View {
         } catch {
             print("Failed to save mood: \(error)")
         }
-        
+        isShowingMood = false
         dismiss()
     }
 }

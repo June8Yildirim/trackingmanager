@@ -11,27 +11,26 @@ import Charts
 
 struct HabitCompletionChart: View {
     let habits: [Habit]
-    let period: ReportView.TimePeriod
+    let period: ReportScreen.TimePeriod
     
     @Environment(\.colorScheme) private var colorScheme
     @State private var cachedChartData: [(day: Date, count: Int)] = []
     @State private var cacheKey: String = ""
     
     private var chartData: [(day: Date, count: Int)] {
-        let newKey = "\(period.rawValue)-\(habits.map { $0.id.uuidString }.joined())-\(habits.reduce(0) { $0 + $1.completions.count })"
+        let newKey = "\(period.rawValue)-\(habits.map { $0.id.uuidString }.joined())-\(habits.reduce(0) { $0 + ($1.completions ?? []).count })"
         if newKey != cacheKey {
             updateChartCache()
         }
         return cachedChartData
     }
-    
     private func updateChartCache() {
         let calendar = Calendar.current
         let periodInterval = ReportViewUtils.getPeriodDates(for: period)
         
         // Pre-filter completions for better performance
         let allCompletions = habits.flatMap { habit in
-            habit.completions.filter { $0.status == .completed }
+            (habit.completions ?? []).filter { $0.status == .completed }
                 .map { calendar.startOfDay(for: $0.date) }
         }
         
@@ -59,7 +58,7 @@ struct HabitCompletionChart: View {
         }
         
         cachedChartData = data
-        cacheKey = "\(period.rawValue)-\(habits.map { $0.id.uuidString }.joined())-\(habits.reduce(0) { $0 + $1.completions.count })"
+        cacheKey = "\(period.rawValue)-\(habits.map { $0.id.uuidString }.joined())-\(habits.reduce(0) { $0 + ($1.completions ?? []).count })"
     }
     
     var body: some View {

@@ -11,12 +11,13 @@ import SwiftUI
 // MARK: - SwiftUI View for Monthly Mood Calendar
 struct MonthlyMoodCalendarView: View {
     let moods: [Mood]
+    @State private var isShowingMoodSheet = false // New trigger
     @State private var currentMonth: Date = Date()
     @State private var selectedMood: MoodType?
     @Binding var selectedDate: Date
-    @State private var showingMoodSelection = false
-    @State private var showingNoteInput = false
     @State private var noteText = ""
+    @State private var hasAppeared = false
+
     private let calendar = Calendar.current
     var body: some View {
         VStack {
@@ -90,6 +91,7 @@ struct MonthlyMoodCalendarView: View {
                 // Calendar days
                 ForEach(monthlyCalendar) { day in
                     DayMoodCell(dailyMood: day, selectedDate: $selectedDate)
+                      
                 }
             }
             .padding()
@@ -108,8 +110,22 @@ struct MonthlyMoodCalendarView: View {
             }
             .padding()
         }
+        .onAppear {
+            hasAppeared = true
+        }
         .onChange(of: selectedDate) {
             loadSelectedDateMood()
+//            if hasAppeared {
+//                    isShowingMoodSheet = true
+//                }
+            isShowingMoodSheet = true
+        }
+        .sheet(isPresented: $isShowingMoodSheet) {
+            MoodSelectionSheet(
+                selectedDate: selectedDate,
+                selectedMood: $selectedMood,
+                noteText: $noteText,
+             )
         }
     }
     

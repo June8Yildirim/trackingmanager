@@ -9,7 +9,7 @@ import SwiftUI
 import SwiftData
 import Charts
 
-struct ReportView: View {
+struct ReportScreen: View {
     @Query(sort: \Habit.createdAt, order: .reverse) private var habits: [Habit]
     @Environment(\.colorScheme) private var colorScheme
     
@@ -50,7 +50,7 @@ struct ReportView: View {
         
         for habit in relevantHabits {
             let expectedCompletions = habit.getExpectedCompletions(for: period)
-            let actualCompletions = habit.completions.filter { completion in
+            let actualCompletions = (habit.completions ?? []).filter { completion in
                 period.contains(completion.date) && completion.status == .completed
             }.count
             
@@ -213,6 +213,6 @@ struct ReportView: View {
 }
 
 #Preview {
-    ReportView()
+    ReportScreen()
         .modelContainer(ModelContainer.previewContainer())
 }

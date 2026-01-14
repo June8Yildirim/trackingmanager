@@ -9,7 +9,7 @@ import Foundation
 
 // MARK: - Daily Mood Calendar Model
 struct DailyMoodCalendar: Identifiable {
-    let id = UUID()
+    var id: UUID = UUID()
     let date: Date
     let dayOfMonth: String
     let moodType: MoodType?
@@ -24,4 +24,5 @@ struct DailyMoodCalendar: Identifiable {
         self.hasMood = moodType != nil
     }
 }
+
 

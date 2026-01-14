@@ -10,28 +10,36 @@ import SwiftData
 
 struct MainTabView: View {
     @State private var selectedTab = 0
+    @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
         TabView(selection: $selectedTab) {
-            HabitListView()
+            DailyHabitsScreen()
                 .tabItem {
-                    Label("Habits", systemImage: selectedTab == 0 ? "checkmark.circle.fill" : "checkmark.circle")
+                    Label("Home", systemImage: selectedTab == 0 ? "checkmark.circle.fill" : "house.circle")
                 }
                 .tag(0)
             
+        AllHabitScreen()
+            .tabItem {
+                Label("Habits", systemImage: selectedTab == 1 ? "square.and.pencil.circle" : "scribble.variable")
+            }
+            .tag(1)
+            
             MoodScreen()
                 .tabItem {
-                    Label("Mood", systemImage: selectedTab == 1 ? "heart.fill" : "heart")
-                }
-                .tag(1)
-            
-            ReportView()
-                .tabItem {
-                    Label("Reports", systemImage: selectedTab == 2 ? "chart.bar.fill" : "chart.bar")
+                    Label("Mood", systemImage: selectedTab == 2 ? "heart.badge.bolt" : "thermometer.variable.and.figure")
                 }
                 .tag(2)
+            
+            ReportScreen()
+                .tabItem {
+                    Label("Reports", systemImage: selectedTab == 3 ? "chart.line.uptrend.xyaxis" : "chart.bar")
+                }
+                .tag(3)
         }
-        .tint(.blue) // Set accent color for selected tab
+        .background(Color.backgroundTransparent(for: colorScheme))
+        .tint(Color.accent)
     }
 }
 

@@ -13,7 +13,7 @@ import SwiftData
 
 enum ReportViewUtils {
     /// Get date interval for a given time period
-    static func getPeriodDates(for period: ReportView.TimePeriod, date: Date = Date()) -> DateInterval {
+    static func getPeriodDates(for period: ReportScreen.TimePeriod, date: Date = Date()) -> DateInterval {
         let calendar = Calendar.current
         
         switch period {
@@ -46,31 +46,30 @@ enum HabitUtils {
             return String(habit.name.prefix(3)).capitalized
         }
     }
-    
     /// Check if a habit is completed on a specific date
     static func isCompleted(habit: Habit, date: Date, calendar: Calendar = Calendar.current) -> Bool {
         let dayStart = calendar.startOfDay(for: date)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
         
-        return habit.completions.contains { completion in
+        return (habit.completions ?? []).contains { completion in
             completion.status == .completed &&
             completion.date >= dayStart &&
             completion.date < dayEnd
         }
     }
-    
+
     /// Check if a habit is completed in a week (for year view)
     static func isCompletedInWeek(habit: Habit, weekStart: Date, calendar: Calendar = Calendar.current) -> Bool {
         let dayStart = calendar.startOfDay(for: weekStart)
         let weekEnd = calendar.date(byAdding: .day, value: 7, to: dayStart) ?? dayStart
         
-        return habit.completions.contains { completion in
+        return (habit.completions ?? []).contains { completion in
             completion.status == .completed &&
             completion.date >= dayStart &&
             completion.date < weekEnd
         }
     }
-    
+
     /// Get completion stats for a habit in a given period
     static func getCompletionStats(
         for habit: Habit,
@@ -78,7 +77,7 @@ enum HabitUtils {
         calendar: Calendar = Calendar.current
     ) -> (completed: Int, expected: Int, rate: Double) {
         let expected = habit.getExpectedCompletions(for: period)
-        let completed = habit.completions.filter { completion in
+        let completed = (habit.completions ?? []).filter { completion in
             period.contains(completion.date) && completion.status == .completed
         }.count
         
@@ -92,7 +91,7 @@ enum HabitUtils {
 
 enum DateUtils {
     /// Format day label for calendar views
-    static func formatDayLabel(_ date: Date, period: ReportView.TimePeriod, calendar: Calendar = Calendar.current) -> String {
+    static func formatDayLabel(_ date: Date, period: ReportScreen.TimePeriod, calendar: Calendar = Calendar.current) -> String {
         if period == .year {
             // For year view, show week number
             let weekOfYear = calendar.component(.weekOfYear, from: date)

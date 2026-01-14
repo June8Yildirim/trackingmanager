@@ -36,14 +36,13 @@ enum CompletionStatus: String, Codable {
 
 @Model
 final class HabitCompletion {
-    var id: UUID
-    var date: Date
-    var value: Int
-    var status: CompletionStatus
-    var notes: String?
-    var mood: Int? // Mood rating (1-5)
+    var id: UUID = UUID()
+    var date: Date = Date()
+    var value: Int = 1
+    var status: CompletionStatus = CompletionStatus.completed
+    var notes: String? = nil
+    var mood: Int? = nil
     
-    // Relationship
     var habit: Habit?
     
     init(
@@ -54,7 +53,6 @@ final class HabitCompletion {
         notes: String? = nil,
         mood: Int? = nil
     ) {
-        self.id = UUID()
         self.habit = habit
         self.date = date
         self.value = value

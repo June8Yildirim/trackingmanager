@@ -10,16 +10,16 @@ import SwiftData
 
 @Model
 final class HabitTemplate {
-    var id: UUID
-    var name: String
-    var desc: String?
-    var category: HabitCategory
-    var frequency: HabitFrequency
-    var type: HabitType
-    var targetValue: Int
-    var unit: String?
-    var icon: String
-    var colorHex: String
+    var id: UUID = UUID()
+    var name: String = ""
+    var desc: String? = nil
+    var category: HabitCategory = HabitCategory.other
+    var frequency: HabitFrequency = HabitFrequency.daily
+    var type: HabitType = HabitType.boolean
+    var targetValue: Int = 1
+    var unit: String? = nil
+    var icon: String = "checkmark.circle.fill"
+    var colorHex: String = "#007AFF"
     
     init(
         name: String,
@@ -32,7 +32,6 @@ final class HabitTemplate {
         icon: String = "checkmark.circle.fill",
         colorHex: String = "#007AFF"
     ) {
-        self.id = UUID()
         self.name = name
         self.desc = description
         self.category = category

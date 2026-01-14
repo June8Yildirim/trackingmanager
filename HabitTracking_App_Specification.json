@@ -1,0 +1,589 @@
+{
+  "id": "habit-tracking-app",
+  "app_identity": {
+    "name": "HabitTracking",
+    "developer": "Cuneyt Yildirim",
+    "platform": "iOS (SwiftUI / SwiftData)",
+    "url": null,
+    "tagline": "Comprehensive habit tracking platform with mood integration, intelligent scheduling, visual analytics, and seamless CloudKit synchronization"
+  },
+  "core_purpose": {
+    "mission": "Empower users to build and maintain positive habits through intuitive tracking, visual progress visualization, mood correlation, and comprehensive analytics. The app provides flexible habit management with multiple tracking types, scheduling options, and detailed insights to support long-term behavioral change.",
+    "problem_solved": [
+      "Fragmented habit tracking across multiple apps and manual systems",
+      "Lack of visual progress representation and analytics",
+      "Difficulty maintaining consistency without reminders and scheduling",
+      "No correlation between mood and habit completion patterns",
+      "Limited flexibility in tracking different types of habits (boolean, numeric, duration, etc.)",
+      "Inadequate streak tracking and motivation systems",
+      "No cloud synchronization across iOS devices",
+      "Limited insights into completion rates and trends over time"
+    ],
+    "positioning": "A native iOS application built with SwiftUI and SwiftData, leveraging CloudKit for seamless cross-device synchronization. Designed with a focus on flexibility, visual feedback, mood integration, and comprehensive analytics to support users in building lasting habits."
+  },
+  "key_features": [
+    {
+      "title": "Multi-Type Habit Tracking",
+      "description": "Support for six distinct habit types: Boolean (Yes/No), Numeric (quantifiable values like steps, glasses of water), Duration (time-based tracking), Checklist (multiple subtasks), Streak (consecutive days), and Periodic (weekly/monthly goals). Each type supports custom target values and units.",
+      "automation_level": "High",
+      "impact": "Enables users to track diverse habits from simple daily tasks to complex measurable goals with appropriate tracking mechanisms.",
+      "technology": "SwiftData @Model, HabitType enum, type-specific completion logic"
+    },
+    {
+      "title": "Flexible Scheduling System",
+      "description": "Four frequency options: Daily, Weekly (with custom day selection), Monthly (specific day of month), and Custom (user-defined patterns). Habits support start and end dates, allowing for time-bound habit challenges. Automatic scheduling logic determines when habits appear based on frequency and date ranges.",
+      "automation_level": "High",
+      "impact": "Provides flexibility for habits that don't follow daily patterns, enabling realistic goal setting and tracking.",
+      "technology": "HabitFrequency enum, WeekDay enum, isScheduledForDate() logic, customFrequencyDays array"
+    },
+    {
+      "title": "CloudKit Synchronization",
+      "description": "SwiftData with CloudKit integration enables automatic synchronization of all habit data, completions, moods, and user profiles across all iOS devices signed into the same iCloud account. Real-time updates with automatic conflict resolution.",
+      "automation_level": "High",
+      "impact": "Seamless data continuity across iPhone, iPad, and other iOS devices without manual backup/restore processes.",
+      "technology": "SwiftData ModelContainer with cloudKitDatabase: .automatic, NSPersistentCloudKitContainer"
+    },
+    {
+      "title": "Mood Tracking Integration",
+      "description": "Comprehensive mood tracking with 20 distinct mood types (ecstatic, happy, content, neutral, tired, anxious, sad, angry, sick, stressed, productive, creative, relaxed, grateful, loved, motivated, overwhelmed, lonely, proud, excited, peaceful). Moods can be associated with dates, include optional notes, and are categorized as Positive, Neutral, or Negative. Monthly calendar view for mood visualization.",
+      "automation_level": "Medium",
+      "impact": "Enables users to correlate mood patterns with habit completion, providing insights into emotional well-being and habit effectiveness.",
+      "technology": "Mood @Model entity, MoodType enum with 20 cases, MonthlyMoodCalendarView, MoodTrendChart"
+    },
+    {
+      "title": "Habit Completion System",
+      "description": "Four completion statuses: Completed, Partial, Skipped, and Missed. Each completion can include value tracking, optional notes, and mood association. Automatic streak calculation and longest streak tracking. Completion history stored with timestamps for analytics.",
+      "automation_level": "High",
+      "impact": "Provides nuanced tracking beyond simple yes/no, allowing for partial completions and better reflection of real-world habit adherence.",
+      "technology": "HabitCompletion @Model, CompletionStatus enum, updateStreak() method, automatic streak calculation"
+    },
+    {
+      "title": "Visual Analytics and Reporting",
+      "description": "Comprehensive reporting system with three time periods (Week, Month, Year). Features include: completion rate statistics, mood trend charts, habit completion charts, calendar heatmaps, week/month/year calendar views, streak statistics, and success rate calculations. Repository-style card layout for key metrics.",
+      "automation_level": "High",
+      "impact": "Provides actionable insights into habit performance, trends, and patterns over time, motivating continued engagement.",
+      "technology": "Swift Charts framework, HeatmapCalendarView, WeekCalendarView, MonthCalendarView, HabitCompletionChart, MoodTrendChart"
+    },
+    {
+      "title": "Habit Categories and Organization",
+      "description": "Nine predefined categories: Health, Fitness, Productivity, Learning, Mindfulness, Social, Creativity, Finance, and Other. Each category has associated colors and icons. Habits can be filtered and organized by category. Custom color and icon selection for individual habits.",
+      "automation_level": "Medium",
+      "impact": "Enables visual organization and quick identification of habit types, improving user experience and habit management.",
+      "technology": "HabitCategory enum, colorHex and icon properties, category-based filtering"
+    },
+    {
+      "title": "Habit Status Management",
+      "description": "Five status states: Active, DisActive, Paused, Completed, and Archived. Allows users to temporarily pause habits, mark them as completed, or archive old habits without deletion. Status affects habit visibility and scheduling.",
+      "automation_level": "Medium",
+      "impact": "Provides lifecycle management for habits, allowing users to adapt their tracking as goals evolve.",
+      "technology": "HabitStatus enum, status-based filtering in queries"
+    },
+    {
+      "title": "Daily Habits Screen",
+      "description": "Home screen showing habits organized by sections: 'This Week' (weekly habits), 'Today' (incomplete daily habits), 'Completed' (completed today), and 'Other Habits' (active but not due today). Real-time filtering based on scheduling logic and completion status.",
+      "automation_level": "High",
+      "impact": "Provides focused daily view of relevant habits, reducing cognitive load and improving daily engagement.",
+      "technology": "DailyHabitsScreen, HabitRowView, WeeklyHabitRowView, isScheduledForDate() filtering"
+    },
+    {
+      "title": "All Habits Management Screen",
+      "description": "Comprehensive list of all active habits with swipe actions for edit and delete. Supports habit creation and editing through AddHabitView. Habit cards display completion status, streaks, and key information.",
+      "automation_level": "Medium",
+      "impact": "Centralized habit management interface for viewing, editing, and organizing all habits.",
+      "technology": "AllHabitScreen, AddHabitView, swipeActions modifier, HabitRowView"
+    },
+    {
+      "title": "Habit Activation Tracking",
+      "description": "Tracks when habits are started/activated on specific dates. Separate from completion tracking, allowing users to record when they begin working on a habit. Supports activation status (activated/deactivated) with date tracking.",
+      "automation_level": "Medium",
+      "impact": "Provides additional granularity in habit tracking, distinguishing between starting and completing habits.",
+      "technology": "HabitActivation @Model, ActivationStatus enum, activations relationship"
+    },
+    {
+      "title": "Statistics and Metrics",
+      "description": "Automatic calculation and tracking of: current streak, longest streak, total completions, total attempts, completion rate, expected vs actual completions for time periods, and progress calculations. Statistics update automatically with each completion.",
+      "automation_level": "High",
+      "impact": "Provides motivation through visible progress metrics and enables data-driven habit improvement.",
+      "technology": "Computed properties, updateStreak(), getProgress(), getExpectedCompletions(), completionRate calculation"
+    },
+    {
+      "title": "Calendar Heatmap Visualization",
+      "description": "Year-view calendar heatmap showing habit completion intensity across days. Color-coded visualization indicates completion frequency and patterns. Supports multiple time period views (week, month, year).",
+      "automation_level": "High",
+      "impact": "Visual representation of consistency over time, making patterns and gaps immediately apparent.",
+      "technology": "HeatmapCalendarView, YearCalendarGridView, color intensity mapping"
+    },
+    {
+      "title": "Mood Calendar View",
+      "description": "Monthly calendar grid displaying mood entries with emoji indicators. Color-coded by mood category. Interactive date selection for viewing and editing mood entries. Shows mood trends and patterns over time.",
+      "automation_level": "Medium",
+      "impact": "Provides visual overview of emotional patterns and enables quick mood entry and review.",
+      "technology": "MonthlyMoodCalendarView, mood color mapping, date-based mood queries"
+    },
+    {
+      "title": "Habit Templates System",
+      "description": "Support for habit templates (HabitTemplate entity) enabling users to create reusable habit configurations. Templates can be used to quickly create new habits with predefined settings.",
+      "automation_level": "Low",
+      "impact": "Reduces friction in habit creation by allowing users to save and reuse common habit configurations.",
+      "technology": "HabitTemplate @Model entity"
+    },
+    {
+      "title": "User Profile Management",
+      "description": "UserProfile entity for storing user-specific information and preferences. Supports personalization and user data management.",
+      "automation_level": "Low",
+      "impact": "Enables personalization and future multi-user support.",
+      "technology": "UserProfile @Model entity"
+    },
+    {
+      "title": "Sample Data Seeding",
+      "description": "Development feature that automatically loads sample habits and mood entries for testing and demonstration. Includes comprehensive sample data with various habit types, categories, and completion histories.",
+      "automation_level": "High",
+      "impact": "Facilitates development, testing, and provides users with example data to understand app capabilities.",
+      "technology": "DataSeeder singleton, UserDefaults flag tracking, sample data generation"
+    },
+    {
+      "title": "Adaptive Theme System",
+      "description": "System-wide theme management supporting Light and Dark modes. Custom color extensions for background, borders, and accent colors. Theme-aware UI components throughout the app.",
+      "automation_level": "Low",
+      "impact": "Provides comfortable viewing experience in any lighting condition and respects user system preferences.",
+      "technology": "Color extensions (Color+Ext.swift), colorScheme environment, backgroundPrimary/backgroundTertiary helpers"
+    },
+    {
+      "title": "Habit Reminders (Infrastructure)",
+      "description": "Infrastructure for reminder scheduling with reminderTime and isReminderEnabled properties. HabitReminder entity exists for future notification implementation.",
+      "automation_level": "Low",
+      "status": "Infrastructure ready, implementation pending",
+      "impact": "Will enable proactive habit reminders to improve completion rates.",
+      "technology": "HabitReminder entity, reminderTime property, isReminderEnabled flag"
+    },
+    {
+      "title": "Habit Tags System",
+      "description": "HabitTag entity for categorizing and organizing habits with custom tags. Supports flexible tagging beyond predefined categories.",
+      "automation_level": "Low",
+      "impact": "Enables additional organization and filtering capabilities for users with many habits.",
+      "technology": "HabitTag @Model entity"
+    }
+  ],
+  "user_experience": {
+    "design_philosophy": "Intuitive, Visual, and Data-Driven",
+    "workflow_steps": [
+      "Users launch app and see Daily Habits screen with today's relevant habits",
+      "Create new habits via Add Habit button, selecting type, category, frequency, and customization options",
+      "View habits organized by sections: This Week, Today, Completed, Other Habits",
+      "Complete habits by tapping habit rows, entering values for quantifiable habits",
+      "Track mood daily via Mood screen with emoji selection and optional notes",
+      "View all habits in dedicated All Habits screen with edit/delete swipe actions",
+      "Review comprehensive analytics in Reports screen with charts, heatmaps, and statistics",
+      "Navigate between Week, Month, and Year views for different time perspectives",
+      "All data automatically syncs via CloudKit across iOS devices"
+    ],
+    "ui_components": [
+      "Tab bar navigation (Home, Habits, Mood, Reports)",
+      "Habit row views with completion checkboxes and status indicators",
+      "Weekly habit row views for multi-day habits",
+      "Mood selection sheet with emoji grid",
+      "Monthly mood calendar with color-coded entries",
+      "Calendar heatmap views for year visualization",
+      "Week and month calendar grid views",
+      "Repository-style stat cards for key metrics",
+      "Line charts for completion and mood trends",
+      "Floating action buttons for quick habit creation",
+      "Swipe actions for edit and delete",
+      "Empty state views with helpful messaging",
+      "Theme-aware backgrounds and color schemes"
+    ]
+  },
+  "technical_architecture": {
+    "platform": "iOS",
+    "minimum_deployment": "iOS 18.5+",
+    "framework": "SwiftUI",
+    "language": "Swift 5.0+",
+    "data_persistence": {
+      "primary": "SwiftData with CloudKit",
+      "container": "ModelContainer with cloudKitDatabase: .automatic",
+      "sync_service": "CloudKit (automatic iCloud sync)",
+      "local_storage": "SwiftData local store",
+      "user_preferences": "UserDefaults",
+      "sample_data_flag": "UserDefaults key: hasLoadedSampleData_v4"
+    },
+    "swiftdata_entities": [
+      {
+        "name": "Habit",
+        "attributes": [
+          "id (UUID)",
+          "name (String)",
+          "habitDescription (String?)",
+          "category (HabitCategory)",
+          "frequency (HabitFrequency)",
+          "status (HabitStatus)",
+          "type (HabitType)",
+          "entries ([Date])",
+          "targetValue (Int)",
+          "unit (String?)",
+          "isQuantifiable (Bool)",
+          "reminderTime (Date?)",
+          "isReminderEnabled (Bool)",
+          "customFrequencyDays ([WeekDay]?)",
+          "monthlyDay (Int?)",
+          "colorHex (String)",
+          "icon (String)",
+          "createdAt (Date)",
+          "updatedAt (Date)",
+          "startDate (Date)",
+          "endDate (Date?)",
+          "notes (String?)",
+          "lastCompletedDate (Date?)",
+          "currentStreak (Int)",
+          "longestStreak (Int)",
+          "totalCompletions (Int)",
+          "totalAttempts (Int)"
+        ],
+        "relationships": [
+          "completions ([HabitCompletion]?) - cascade delete",
+          "activations ([HabitActivation]?) - cascade delete"
+        ],
+        "key_methods": [
+          "isScheduledForDate(_ date: Date) -> Bool",
+          "isDueToday -> Bool",
+          "completeToday(value:notes:mood:)",
+          "skipToday()",
+          "updateStreak()",
+          "getCompletionStatus(for date: Date) -> CompletionStatus?",
+          "getProgress(for period: DateInterval) -> Double",
+          "getExpectedCompletions(for period: DateInterval) -> Int"
+        ]
+      },
+      {
+        "name": "HabitCompletion",
+        "attributes": [
+          "id (UUID)",
+          "date (Date)",
+          "value (Int)",
+          "status (CompletionStatus)",
+          "notes (String?)",
+          "mood (Int?)"
+        ],
+        "relationships": [
+          "habit (Habit?)"
+        ]
+      },
+      {
+        "name": "HabitActivation",
+        "attributes": [
+          "id (UUID)",
+          "date (Date)",
+          "status (ActivationStatus)"
+        ],
+        "relationships": [
+          "habit (Habit?)"
+        ]
+      },
+      {
+        "name": "Mood",
+        "attributes": [
+          "id (UUID)",
+          "moodDate (Date)",
+          "moodType (MoodType)",
+          "note (String?)",
+          "createdAt (Date)",
+          "updatedAt (Date?)"
+        ],
+        "relationships": []
+      },
+      {
+        "name": "HabitTag",
+        "attributes": [
+          "id (UUID)",
+          "name (String)",
+          "color (String?)"
+        ],
+        "relationships": []
+      },
+      {
+        "name": "HabitTemplate",
+        "attributes": [
+          "id (UUID)",
+          "name (String)",
+          "description (String?)",
+          "category (HabitCategory)",
+          "frequency (HabitFrequency)",
+          "type (HabitType)"
+        ],
+        "relationships": []
+      },
+      {
+        "name": "UserProfile",
+        "attributes": [
+          "id (UUID)",
+          "name (String)",
+          "email (String?)",
+          "createdAt (Date)"
+        ],
+        "relationships": []
+      },
+      {
+        "name": "EmojiItem",
+        "attributes": [
+          "id (UUID)",
+          "symbol (String)",
+          "timestamp (Date)",
+          "title (String)",
+          "color (String)",
+          "category (String)"
+        ],
+        "relationships": []
+      }
+    ],
+    "enums": [
+      {
+        "name": "HabitCategory",
+        "cases": ["health", "fitness", "productivity", "learning", "mindfulness", "social", "creativity", "finance", "other"],
+        "properties": ["displayName", "icon", "color"]
+      },
+      {
+        "name": "HabitFrequency",
+        "cases": ["daily", "weekly", "monthly", "custom"],
+        "properties": ["displayName"]
+      },
+      {
+        "name": "HabitType",
+        "cases": ["boolean", "numeric", "duration", "checklist", "streak", "periodic"],
+        "properties": ["displayName"]
+      },
+      {
+        "name": "HabitStatus",
+        "cases": ["disactive", "active", "paused", "completed", "archived"],
+        "properties": ["displayName", "color"]
+      },
+      {
+        "name": "CompletionStatus",
+        "cases": ["completed", "partial", "skipped", "missed"],
+        "properties": ["displayName", "color"]
+      },
+      {
+        "name": "MoodType",
+        "cases": [
+          "ecstatic", "happy", "content", "neutral", "tired", "anxious",
+          "sad", "angry", "sick", "stressed", "productive", "creative",
+          "relaxed", "grateful", "loved", "motivated", "overwhelmed",
+          "lonely", "proud", "excited", "peaceful"
+        ],
+        "properties": ["emoji", "name", "color", "category"]
+      },
+      {
+        "name": "MoodCategory",
+        "cases": ["positive", "neutral", "negative"]
+      },
+      {
+        "name": "WeekDay",
+        "cases": ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+        "raw_values": [1, 2, 3, 4, 5, 6, 7],
+        "properties": ["displayName", "shortName"]
+      },
+      {
+        "name": "TimePeriod",
+        "cases": ["week", "month", "year"]
+      },
+      {
+        "name": "ActivationStatus",
+        "cases": ["activated", "deactivated"],
+        "properties": ["displayName"]
+      }
+    ],
+    "observable_objects": [
+      "DataSeeder - Sample data management singleton"
+    ],
+    "extensions": []
+  },
+  "target_audience": [
+    {
+      "persona": "Habit Builders (Primary)",
+      "use_case": "Individuals seeking to build and maintain positive habits across various life domains (health, fitness, productivity, learning, mindfulness). Users who want visual progress tracking, mood correlation, and data-driven insights to support long-term behavioral change."
+    },
+    {
+      "persona": "Wellness Enthusiasts",
+      "use_case": "Users focused on holistic wellness who want to track habits alongside mood patterns to understand the relationship between activities and emotional well-being."
+    },
+    {
+      "persona": "Productivity Seekers",
+      "use_case": "Professionals and students tracking productivity habits, learning goals, and time management with detailed analytics and progress visualization."
+    },
+    {
+      "persona": "Fitness Trackers",
+      "use_case": "Fitness enthusiasts tracking workout routines, nutrition habits, and health metrics with quantifiable tracking and streak motivation."
+    }
+  ],
+  "security_and_privacy": {
+    "data_encryption": "CloudKit end-to-end encryption for iCloud data, SwiftData local encryption",
+    "data_storage": "SwiftData with CloudKit sync, UserDefaults for preferences",
+    "privacy_features": [
+      "All data stored locally with optional CloudKit sync",
+      "No third-party analytics or tracking",
+      "User controls data synchronization via iCloud settings",
+      "Data remains on device and user's iCloud account"
+    ]
+  },
+  "data_sync": {
+    "method": "CloudKit via SwiftData ModelContainer",
+    "scope": "All SwiftData entities (Habits, Completions, Activations, Moods, Tags, Templates, UserProfile)",
+    "conflict_resolution": "Automatic merging with CloudKit conflict resolution",
+    "offline_support": "Full offline functionality with sync when online",
+    "multi_device": "Automatic sync across all iOS devices with same iCloud account"
+  },
+  "development_details": {
+    "code_organization": [
+      "Models/ - Core data models and business logic",
+      "Models/Habit/ - Habit-related models and enums",
+      "Models/Extensions/ - SwiftUI extensions and utilities",
+      "Entities/ - SwiftData entity definitions",
+      "Screens/ - Main screen views (DailyHabits, AllHabits, Mood, Reports)",
+      "Screens/HabitScreenViews/ - Habit-specific UI components",
+      "Screens/MoodScreenViews/ - Mood-specific UI components",
+      "Screens/ReportScreenView/ - Report and analytics components",
+      "Observables/ - Observable state management classes"
+    ],
+    "design_system": "Custom color system with theme support, SF Symbols for icons",
+    "testing": "Preview-based development with SwiftData preview contexts, sample data seeding",
+    "version_control": "Git-based with Xcode project file management",
+    "sample_data": "Comprehensive sample data generation with 30+ sample habits and 30 days of mood entries"
+  },
+  "ui_features": {
+    "theming": "Light and Dark mode support with custom color extensions",
+    "animations": "SwiftUI native animations, smooth transitions",
+    "gestures": "Swipe to edit/delete, tap to complete, long-press for context menus",
+    "accessibility": "SwiftUI accessibility support, system font scaling",
+    "responsive_design": "Adaptive layouts for different screen sizes, iPad support"
+  },
+  "analytics_and_reporting": {
+    "completion_statistics": {
+      "metrics": [
+        "Completion rate (completed/total expected)",
+        "Total completions count",
+        "Success rate percentage",
+        "Expected vs actual completions"
+      ],
+      "time_periods": ["Week", "Month", "Year"],
+      "visualizations": ["Line charts", "Bar charts", "Calendar heatmaps"]
+    },
+    "mood_analytics": {
+      "metrics": [
+        "Average mood by category",
+        "Mood trends over time",
+        "Mood distribution",
+        "Mood correlation with habits"
+      ],
+      "visualizations": ["Mood trend charts", "Monthly mood calendar", "Mood stat cards"]
+    },
+    "streak_analytics": {
+      "metrics": [
+        "Current streak per habit",
+        "Longest streak per habit",
+        "Total combined streaks",
+        "Best streak across all habits"
+      ],
+      "visualizations": ["Streak indicators on habit cards", "Streak statistics cards"]
+    },
+    "calendar_views": {
+      "week_view": "WeekCalendarView - Grid showing habits and completion status for each day of the week",
+      "month_view": "MonthCalendarView - Calendar grid with habit completion indicators",
+      "year_view": "HeatmapCalendarView - Year heatmap showing completion intensity"
+    }
+  },
+  "habit_lifecycle": {
+    "creation": {
+      "steps": [
+        "User taps Add Habit button",
+        "Opens AddHabitView sheet",
+        "User enters name, description, selects category, type, frequency",
+        "Configures target value and unit (if quantifiable)",
+        "Sets custom frequency days (if weekly/custom)",
+        "Selects color and icon",
+        "Sets start date (and optional end date)",
+        "Habit created with status 'disactive' or 'active'"
+      ]
+    },
+    "activation": {
+      "description": "Habits can be activated/deactivated. Activation creates HabitActivation record. Status can be: active, disactive, paused, completed, archived"
+    },
+    "completion": {
+      "methods": [
+        "completeToday(value:notes:mood:) - Marks habit as completed with optional value, notes, and mood",
+        "skipToday() - Marks habit as skipped for today",
+        "Automatic status determination: completed if value >= targetValue, otherwise partial"
+      ],
+      "effects": [
+        "Creates HabitCompletion record",
+        "Updates totalCompletions and totalAttempts",
+        "Updates lastCompletedDate",
+        "Triggers streak recalculation",
+        "Updates updatedAt timestamp"
+      ]
+    },
+    "streak_calculation": {
+      "algorithm": "updateStreak() method:",
+      "steps": [
+        "Sorts completions by date (newest first)",
+        "Iterates through completions starting from today",
+        "Counts consecutive days with completions",
+        "Updates currentStreak",
+        "Updates longestStreak if current exceeds previous longest"
+      ]
+    },
+    "scheduling_logic": {
+      "isScheduledForDate() method": {
+        "checks": [
+          "Date is within habit's startDate and endDate range",
+          "Habit status is active or disactive",
+          "Frequency-based scheduling:",
+          "  - Daily: always true",
+          "  - Weekly: checks if date's weekday matches customFrequencyDays",
+          "  - Monthly: checks if date's day matches monthlyDay",
+          "  - Custom: same as weekly logic"
+        ]
+      }
+    }
+  },
+  "mood_tracking": {
+    "mood_types": {
+      "positive": ["ecstatic", "happy", "excited", "content", "peaceful", "relaxed", "grateful", "loved", "proud"],
+      "neutral": ["neutral", "productive", "creative", "motivated"],
+      "negative": ["tired", "anxious", "sad", "angry", "sick", "stressed", "overwhelmed", "lonely"]
+    },
+    "features": [
+      "Daily mood entry with emoji selection",
+      "Optional notes for mood entries",
+      "Monthly calendar visualization",
+      "Mood trend charts over time",
+      "Mood statistics and averages",
+      "Mood association with habit completions (via mood property in HabitCompletion)"
+    ],
+    "ui_components": [
+      "MoodSelectionSheet - Emoji grid for mood selection",
+      "MoodInputSheet - Note input for mood entries",
+      "MonthlyMoodCalendarView - Calendar grid with mood indicators",
+      "MoodTrendChart - Line chart showing mood trends",
+      "MoodStatCard - Statistics card for mood analytics"
+    ]
+  },
+  "reporting_features": {
+    "stat_cards": [
+      "Completion Rate - Shows percentage and count",
+      "Average Mood - Displays mood statistics for period",
+      "Active Habits - Count of currently active habits",
+      "Total Streaks - Sum of all current streaks",
+      "Best Streak - Longest streak across all habits",
+      "Success Rate - Completion percentage for period"
+    ],
+    "charts": [
+      "HabitCompletionChart - Line chart showing completion trends over time",
+      "MoodTrendChart - Line chart showing mood patterns"
+    ],
+    "calendar_visualizations": [
+      "WeekCalendarView - Week grid with habit completion status",
+      "MonthCalendarView - Month calendar with completion indicators",
+      "HeatmapCalendarView - Year heatmap with intensity colors"
+    ],
+    "period_selector": "Segmented control for switching between Week, Month, Year views"
+  },
+  "summary": "A sophisticated native iOS habit tracking application built with SwiftUI and SwiftData that leverages CloudKit for seamless cross-device synchronization. The app provides comprehensive habit lifecycle management with six distinct habit types, flexible scheduling options, mood tracking integration, and detailed analytics. Features include visual progress representation through heatmaps and charts, automatic streak calculation, completion rate statistics, and mood correlation analysis. Designed with a focus on flexibility, visual feedback, and data-driven insights to support users in building and maintaining lasting positive habits across health, fitness, productivity, learning, mindfulness, and other life domains."
+}

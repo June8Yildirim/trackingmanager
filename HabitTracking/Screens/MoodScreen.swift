@@ -9,15 +9,8 @@ import SwiftData
 import SwiftUI
 
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(
-        for: EmojiItem.self,
-        Mood.self,
-        Habit.self,
-        configurations: config
-    )
     MoodScreen()
-        .modelContainer(container)
+        .modelContainer(ModelContainer.previewContainer())
 }
 struct MoodScreen: View {
     @Query(sort: \Mood.moodDate, order: .reverse) private var moods: [Mood]
@@ -59,17 +52,7 @@ struct MoodScreen: View {
                 MoodSelectionSheet(
                     selectedDate: selectedDate,
                     selectedMood: $selectedMood,
-                    noteText: $noteText,
-                    showingNoteInput: $showingNoteInput,
-                    showingMoodSelection: $isAddMoodVisible
-                )
-            }
-            .sheet(isPresented: $showingNoteInput) {
-                NoteInputSheet(
-                    selectedDate: selectedDate,
-                    selectedMood: $selectedMood,
-                    noteText: $noteText,
-                    showingNoteInput: $showingNoteInput
+                    noteText: $noteText
                 )
             }
             .onAppear {

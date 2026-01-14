@@ -1,0 +1,185 @@
+//
+//  DataSeeder.swift
+//  HabitTracking
+//
+//  Created by Cuneyt Yildirim on 2026-01-02.
+//
+
+import SwiftData
+import Foundation
+
+class DataSeeder {
+    static let shared = DataSeeder()
+    private let sampleDataKey = "hasLoadedSampleData_v4"
+    
+    // MARK: - For Running App
+    
+    func loadSampleDataIfNeeded(context: ModelContext) {
+      //  #if DEBUG || targetEnvironment(simulator)
+        let defaults = UserDefaults.standard
+        
+        // Skip if already loaded
+        guard !defaults.bool(forKey: sampleDataKey) else {
+            print("📱 Sample data already loaded")
+            return
+        }
+        
+        // Check if database already has data
+        do {
+            let habitCount = try context.fetchCount(FetchDescriptor<Habit>())
+            if habitCount > 0 {
+                print("📱 Database already has \(habitCount) habits, skipping sample data")
+                defaults.set(true, forKey: sampleDataKey)
+                return
+            }
+        } catch {
+            print("📱 Failed to check existing habits: \(error)")
+        }
+        
+        // Load sample data
+        print("📱 Loading sample data...")
+        loadSampleData(into: context)
+        defaults.set(true, forKey: sampleDataKey)
+        //#endif
+    }
+    
+    // MARK: - For SwiftUI Previews
+    
+    /// Creates a ModelContainer with sample data for SwiftUI Previews
+    static func previewContainer() -> ModelContainer {
+        let schema = Schema([
+            Habit.self,
+            HabitCompletion.self,
+            HabitActivation.self,
+//            HabitSkipping.self,
+//            HabitReminder.self,
+//            HabitMilestone.self,
+            HabitTag.self,
+            Mood.self,
+            EmojiItem.self,
+            HabitTemplate.self,
+            UserProfile.self,
+        ])
+        
+        let configuration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: true
+        )
+        
+        do {
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [configuration]
+            )
+            
+            let context = container.mainContext
+            DataSeeder.shared.loadSampleData(into: context)
+            
+            return container
+        } catch {
+            fatalError("Failed to create preview container: \(error)")
+        }
+    }
+    
+    // MARK: - Core Data Loading Logic
+    
+    private func loadSampleData(into context: ModelContext) {
+        let calendar = Calendar.current
+        let now = Date()
+        
+        // Generate sample habits
+        let sampleHabits = Habit.sampleHabits
+        
+        for var habit in sampleHabits {
+            habit.status = .active
+            context.insert(habit)
+            
+            // Generate some completions for the past month
+            let daysToGenerate = min(30, Int(now.timeIntervalSince(habit.startDate) / (24 * 60 * 60)))
+            
+            for dayOffset in 0..<daysToGenerate {
+                let date = calendar.date(byAdding: .day, value: -dayOffset, to: now)!
+                let dayStart = calendar.startOfDay(for: date)
+                
+                // Randomly complete habits (70% completion rate)
+                if Bool.random() && Float.random(in: 0...1) < 0.7 {
+                    let completion = HabitCompletion(
+                        habit: habit,
+                        date: dayStart,
+                        value: habit.targetValue,
+                        status: .completed
+                    )
+                    context.insert(completion)
+                }
+            }
+        }
+        
+        // Generate sample moods for the past month
+        let moodTypes: [MoodType] = [.happy, .content, .neutral, .tired, .anxious, .sad, .productive, .relaxed, .grateful, .excited]
+        
+        for dayOffset in 0..<30 {
+            let date = calendar.date(byAdding: .day, value: -dayOffset, to: now)!
+            let dayStart = calendar.startOfDay(for: date)
+            
+            // 80% chance of having a mood entry
+            if Float.random(in: 0...1) < 0.8 {
+                let moodType = moodTypes.randomElement() ?? .neutral
+                let mood = Mood(date: dayStart, moodType: moodType, note: nil)
+                context.insert(mood)
+            }
+        }
+        
+        do {
+            try context.save()
+            print("✅ Sample data loaded successfully!")
+        } catch {
+            print("❌ Failed to save sample data: \(error)")
+        }
+    }
+    
+    // MARK: - Debug/Utility Methods
+    
+    func resetSampleDataFlag() {
+        #if DEBUG || targetEnvironment(simulator)
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: sampleDataKey)
+        print("📱 Sample data flag reset. New sample data will load on next launch.")
+        #endif
+    }
+    
+    func clearAllData(context: ModelContext) {
+        print("⚠️ Clearing all database data...")
+        
+        let types: [any PersistentModel.Type] = [
+            Habit.self,
+            HabitCompletion.self,
+            HabitActivation.self,
+//            HabitSkipping.self,
+//            HabitReminder.self,
+//            HabitMilestone.self,
+            HabitTag.self,
+            Mood.self,
+            EmojiItem.self,
+            HabitTemplate.self,
+            UserProfile.self,
+        ]
+        
+        for type in types {
+            do {
+                try context.delete(model: type)
+                print("Cleared \(type)")
+            } catch {
+                print("Failed to clear \(type): \(error)")
+            }
+        }
+        
+        do {
+            try context.save()
+            print("✅ Database cleared successfully")
+        } catch {
+            print("❌ Failed to save after clearing: \(error)")
+        }
+        
+        resetSampleDataFlag()
+    }
+}

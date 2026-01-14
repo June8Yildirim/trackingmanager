@@ -10,12 +10,11 @@ import SwiftData
 
 @Model
 final class UserProfile {
-    var id: UUID
-    var name: String?
-    var email: String?
-    var createdAt: Date
-    var updatedAt: Date
-    
+    var id: UUID = UUID()
+    var name: String? = nil
+    var email: String? = nil
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
     init(
         name: String? = nil,
         email: String? = nil

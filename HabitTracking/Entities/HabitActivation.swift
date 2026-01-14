@@ -20,14 +20,12 @@ enum ActivationStatus: String, Codable {
         }
     }
 }
-
 @Model
 final class HabitActivation {
-    var id: UUID
-    var date: Date
-    var status: ActivationStatus
+    var id: UUID = UUID()
+    var date: Date = Date()
+    var status: ActivationStatus = ActivationStatus.activated
     
-    // Relationship
     var habit: Habit?
     
     init(
@@ -35,11 +33,8 @@ final class HabitActivation {
         date: Date = Date(),
         status: ActivationStatus = .activated
     ) {
-        self.id = UUID()
         self.habit = habit
         self.date = date
         self.status = status
     }
 }
-
-

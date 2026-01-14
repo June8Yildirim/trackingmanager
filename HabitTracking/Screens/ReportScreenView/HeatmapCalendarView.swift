@@ -9,7 +9,7 @@ import SwiftUI
 
 struct HeatmapCalendarView: View {
     let habits: [Habit]
-    let period: ReportView.TimePeriod
+    let period: ReportScreen.TimePeriod
     @Environment(\.colorScheme) private var colorScheme
     
     private let calendar = Calendar.current

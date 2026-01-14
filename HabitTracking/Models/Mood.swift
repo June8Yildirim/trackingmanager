@@ -97,12 +97,12 @@ import SwiftData
 
 @Model
 class Mood {
-    var id: UUID
-    var moodDate: Date
-    var moodType: MoodType
-    var note: String?
-    var createdAt: Date
-    var updatedAt: Date?
+    var id: UUID = UUID()
+    var moodDate: Date = Date()
+    var moodType: MoodType = MoodType.neutral
+    var note: String? = ""
+    var createdAt: Date = Date()
+    var updatedAt: Date? = nil
     
     init(
         date: Date = Date(),
@@ -119,22 +119,20 @@ class Mood {
 }
 
  
-@Model // This macro does all the heavy lifting
+@Model
 class EmojiItem {
-    var id: UUID
-    var symbol: String
-    var timestamp: Date
-    var title:String
-    var color: String
-    var category: String
-    init(symbol: String, timestamp: Date, title:String, color: String, category:String) {
-        self.id = UUID()
+    var id: UUID = UUID()
+    var symbol: String = ""
+    var timestamp: Date = Date()
+    var title: String = ""
+    var color: String = ""
+    var category: String = ""
+    
+    init(symbol: String, timestamp: Date, title: String, color: String, category: String) {
         self.symbol = symbol
         self.timestamp = timestamp
         self.title = title
         self.color = color
         self.category = category
     }
-    
 }
-
