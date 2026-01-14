@@ -28,10 +28,10 @@ struct HabitTrackingApp: App {
             MainTabView()
                 .onAppear {
                     backgroundService.setup(modelContainer: container)
-                    #if DEBUG || targetEnvironment(simulator) || DEVELOPMENT
+//                    #if DEBUG || targetEnvironment(simulator) || DEVELOPMENT
                         let context = ModelContext(container)
                         DataSeeder.shared.loadSampleDataIfNeeded(context: context)
-                    #endif
+//                    #endif
                 }
                 .onChange(of: scenePhase) { oldPhase, newPhase in
                     if newPhase == .background {
