@@ -55,7 +55,8 @@ struct AddHabitView: View {
     }
     
     let colors = ["#007AFF", "#FF3B30", "#34C759", "#FF9500", "#5856D6", "#FF2D55", "#5AC8FA", "#AF52DE"]
-    let icons = ["checkmark.circle.fill", "heart.fill", "star.fill", "bolt.fill", "flame.fill", "drop.fill", "figure.run", "book.fill"]
+//    let icons = ["checkmark.circle.fill", "heart.fill", "star.fill", "bolt.fill", "flame.fill", "drop.fill", "figure.run", "book.fill"]
+//
     
     var body: some View {
         NavigationStack {
@@ -104,24 +105,24 @@ struct AddHabitView: View {
                 
                 Section("Appearance") {
                     Picker("Color", selection: $selectedColor) {
-                        ForEach(colors, id: \.self) { color in
+                        ForEach(ColorAssets.colors) { habitColor in
                             HStack {
                                 Circle()
-                                    .fill(Color(hex: color))
+                                    .fill(Color(hex: habitColor.hex))
                                     .frame(width: 20, height: 20)
-                                Text(color)
+                                Text(habitColor.id)
                             }
-                            .tag(color)
+                            .tag(habitColor.id)
                         }
                     }
                     
                     Picker("Icon", selection: $icon) {
-                        ForEach(icons, id: \.self) { iconName in
+                        ForEach(IconAssets.icons) {asset in
                             HStack {
-                                Image(systemName: iconName)
-                                Text(iconName)
+                                Image(systemName: asset.icon)
+                                Text(asset.name)
                             }
-                            .tag(iconName)
+                            .tag(asset.name)
                         }
                     }
                 }

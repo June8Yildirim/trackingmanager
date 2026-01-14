@@ -21,6 +21,9 @@ extension ModelContainer {
             EmojiItem.self,
             HabitTemplate.self,
             UserProfile.self,
+            Team.self,
+            SharedHabitParticipant.self,
+            TeamInvitation.self,
         ])
 
         let configuration = ModelConfiguration(
@@ -35,7 +38,22 @@ extension ModelContainer {
                 configurations: [configuration]
             )
         } catch {
-            fatalError("Failed to create ModelContainer: \(error)")
+            let errorMessage = """
+            Failed to create ModelContainer.
+            Error: \(error)
+            
+            This usually happens when:
+            1. The database schema has changed and there's a mismatch
+            2. There's a CloudKit synchronization issue
+            3. The database file is corrupted
+            
+            To fix this, try:
+            - Deleting the app from the simulator/device and reinstalling
+            - Resetting the simulator/device
+            - If using CloudKit, check your iCloud account settings
+            """
+            print(errorMessage)
+            fatalError(errorMessage)
         }
     }
 }

@@ -12,8 +12,10 @@ struct AllHabitScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @State private var showingAddHabit = false
+    @State private var showingShareHabit = false
     private var today = Date()
     @State private var selectedHabit: Habit?
+    @State private var habitToShare: Habit?
     
     @Query(sort: \Habit.name, order: .forward) private var habits: [Habit]
     private var activeHabits: [Habit] {
@@ -35,11 +37,23 @@ struct AllHabitScreen: View {
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }.tint(Color.border(for: colorScheme))
-                                // 2. Edit Button
+                                
+                                // 2. Share Button
+                                if !habit.isShared {
+                                    Button {
+                                        habitToShare = habit
+                                        showingShareHabit = true
+                                    } label: {
+                                        Label("Share", systemImage: "person.2.fill")
+                                    }
+                                    .tint(.blue)
+                                }
+                                
+                                // 3. Edit Button
                                 Button {
                                     // Correct way to pass the habit and trigger the sheet
                                     selectedHabit = habit
-                                    //                                    showingAddHabit = true
+//                                    showingAddHabit = true
                                 } label: {
                                     Label("Edit", systemImage: "pencil")
                                 }
@@ -62,8 +76,11 @@ struct AllHabitScreen: View {
                     }
                 }
             }
-            .sheet(item: $selectedHabit){ habitEdit in //showingAddHabit) {
-                AddHabitView(habit:habitEdit)
+            .sheet(item: $selectedHabit) { habitEdit in
+                AddHabitView(habit: habitEdit)
+            }
+            .sheet(item: $habitToShare) { habit in
+                ShareHabitView(habit: habit)
             }
         }}
 }

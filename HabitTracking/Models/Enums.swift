@@ -4,7 +4,8 @@
 //
 //  Created by Cuneyt Yildirim on 2025-12-31.
 //
-
+import SwiftUI
+import Foundation 
 
 enum WeekDay: Int, CaseIterable, Codable {
     case sunday = 1
@@ -41,8 +42,44 @@ enum TimePeriod: String, CaseIterable {
 }
 
  
-import SwiftUI
+struct HabitIcon: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let icon: String
+}
 
+// Corrected Swift array initialization
+struct IconAssets {
+    static let icons: [HabitIcon] = [
+        HabitIcon(id: 1, name: "Task", icon: "checkmark.circle.fill"),
+        HabitIcon(id: 2, name: "Health", icon: "heart.fill"),
+        HabitIcon(id: 3, name: "Goal", icon: "star.fill"),
+        HabitIcon(id: 4, name: "Energy", icon: "bolt.fill"),
+        HabitIcon(id: 5, name: "Streak", icon: "flame.fill"),
+        HabitIcon(id: 6, name: "Hydration", icon: "drop.fill"),
+        HabitIcon(id: 7, name: "Fitness", icon: "figure.run"),
+        HabitIcon(id: 8, name: "Reading", icon: "book.fill")
+    ]
+
+}
+
+struct HabitColor: Codable, Identifiable {
+    let id: String
+    let hex: String
+}
+
+struct ColorAssets {
+    static let colors: [HabitColor] = [
+        HabitColor(id: "blue", hex: "#007AFF"),
+        HabitColor(id: "red", hex: "#FF3B30"),
+        HabitColor(id: "green", hex: "#34C759"),
+        HabitColor(id: "orange", hex: "#FF9500"),
+        HabitColor(id: "indigo", hex: "#5856D6"),
+        HabitColor(id: "pink", hex: "#FF2D55"),
+        HabitColor(id: "cyan", hex: "#5AC8FA"),
+        HabitColor(id: "purple", hex: "#AF52DE")
+    ]
+}
 
 enum MoodType: String, CaseIterable, Codable, Identifiable {
     case ecstatic = "ecstatic"

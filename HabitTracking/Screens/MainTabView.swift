@@ -37,6 +37,12 @@ struct MainTabView: View {
                     Label("Reports", systemImage: selectedTab == 3 ? "chart.line.uptrend.xyaxis" : "chart.bar")
                 }
                 .tag(3)
+            
+            TeamScreen()
+                .tabItem {
+                    Label("Team", systemImage: selectedTab == 4 ? "dpad" : "circle.circle.fill")
+                }
+                .tag(4)
         }
         .background(Color.backgroundTransparent(for: colorScheme))
         .tint(Color.accent)

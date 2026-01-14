@@ -50,12 +50,20 @@ final class Habit {
       var totalCompletions: Int = 0
       var totalAttempts: Int = 0
       
+      // Sharing
+      var isShared: Bool = false
+      var sharedHabitId: UUID? = nil // Unique ID for the shared habit template
+      var teamId: UUID? = nil // ID of the team this habit is shared with
+      
       // Relationships - MUST be optional with ?
       @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)
       var completions: [HabitCompletion]? = []
       
       @Relationship(deleteRule: .cascade, inverse: \HabitActivation.habit)
       var activations: [HabitActivation]? = []
+      
+      @Relationship(deleteRule: .cascade, inverse: \SharedHabitParticipant.habit)
+      var participants: [SharedHabitParticipant]? = []
     
 //    var id: UUID
 //    var name: String
