@@ -1,118 +1,132 @@
-////
-////  BackgroundService.swift
-////  HabitTracking
-////
-////  Created by Cuneyt Yildirim on 2026-01-14.
-////
 //
-//import SwiftUI
-//import SwiftData
-//import BackgroundTasks
-//import UserNotifications
+//  BackgroundService.swift
+//  HabitTracking
 //
-//@MainActor
-//class BackgroundFetchService: ObservableObject {
-//    private var modelContext: ModelContext?
-//    
-//    func setup(modelContext: ModelContext) {
-//        self.modelContext = modelContext
-//    }
-//    
-//    func performBackgroundFetch() async {
-//        print("🔄 Starting background fetch...")
-//        
-//        // 1. Fetch due reminders
-//        await checkDueReminders()
-//        
-//        // 2. Update streak calculations
-//        await updateStreaks()
-//        
-//        // 3. Sync with CloudKit/Backend
-//        await syncData()
-//        
-//        // 4. Send notifications if needed
-//        await sendNotifications()
-//        
-//        print("✅ Background fetch completed")
-//    }
-//    
-//    private func checkDueReminders() async {
-//        guard let context = modelContext else { return }
-//        
-//        do {
-//            let now = Date()
-//            let predicate = #Predicate<HabitReminder> { reminder in
-//                reminder.time <= now && reminder.isActive
-//            }
-//            
-//            let descriptor = FetchDescriptor<HabitReminder>(predicate: predicate)
-//            let dueReminders = try context.fetch(descriptor)
-//            
-//            if !dueReminders.isEmpty {
-//                await sendReminderNotifications(for: dueReminders)
-//            }
-//        } catch {
-//            print("❌ Error fetching reminders: \(error)")
-//        }
-//    }
-//    
-//    private func updateStreaks() async {
-//        guard let context = modelContext else { return }
-//        
-//        do {
-//            let habits = try context.fetch(FetchDescriptor<Habit>())
-//            
-//            for habit in habits {
-//                // Update streak logic here
-//                if habit.shouldResetStreak {
-//                    habit.currentStreak = 0
-//                }
-//            }
-//            
-//            try context.save()
-//        } catch {
-//            print("❌ Error updating streaks: \(error)")
-//        }
-//    }
-//    
-//    private func syncData() async {
-//        // Your CloudKit or backend sync logic
-//        print("🔄 Syncing data...")
-//        
-//        // Simulate network request
-//        try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
-//        
-//        print("✅ Sync completed")
-//    }
-//    
-//    private func sendReminderNotifications(for reminders: [HabitReminder]) async {
-//        let center = UNUserNotificationCenter.current()
-//        
-//        for reminder in reminders {
-//            let content = UNMutableNotificationContent()
-//            content.title = "Habit Reminder"
-//            content.body = "Time for: \(reminder.habit?.name ?? "your habit")"
-//            content.sound = .default
-//            content.categoryIdentifier = "HABIT_REMINDER"
-//            
-//            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-//            let request = UNNotificationRequest(
-//                identifier: reminder.id.uuidString,
-//                content: content,
-//                trigger: trigger
-//            )
-//            
-//            do {
-//                try await center.add(request)
-//                print("📬 Notification scheduled for \(reminder.habit?.name ?? "habit")")
-//            } catch {
-//                print("❌ Error scheduling notification: \(error)")
-//            }
-//        }
-//    }
-//    
-//    private func sendNotifications() async {
-//        // Check and send other notifications
-//        // e.g., streak milestones, team updates, etc.
-//    }
-//}
+//  Created by Cuneyt Yildirim on 2026-01-14.
+//
+
+import SwiftUI
+import SwiftData
+import BackgroundTasks
+import UserNotifications
+import Combine
+
+class BackgroundFetchService: ObservableObject {
+    var objectWillChange = PassthroughSubject<Void, Never>()
+    private var modelContainer: ModelContainer?
+    
+    @MainActor
+    func setup(modelContainer: ModelContainer) {
+        self.modelContainer = modelContainer
+    }
+    
+    @MainActor
+    func performBackgroundFetch() async {
+        print("🔄 Starting background fetch...")
+        
+        guard let container = modelContainer else {
+            print("❌ No model container available")
+            return
+        }
+        
+        let context = ModelContext(container)
+        
+        // 1. Update streak calculations for all habits
+        await updateStreaks(context: context)
+        
+        // 2. Check for expired invitations
+        await checkExpiredInvitations(context: context)
+        
+        // 3. Sync with CloudKit (handled automatically, but we can trigger a save)
+        await syncData(context: context)
+        
+        print("✅ Background fetch completed")
+    }
+    
+    @MainActor
+    private func updateStreaks(context: ModelContext) async {
+        do {
+            let activeStatus = HabitStatus.active
+            let descriptor = FetchDescriptor<Habit>(
+                predicate: #Predicate<Habit> { habit in
+                    habit.status == activeStatus
+                }
+            )
+            let habits = try context.fetch(descriptor)
+            
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: Date())
+            
+            for habit in habits {
+                // Check if streak should be reset
+                if let lastCompleted = habit.lastCompletedDate {
+                    let lastCompletedDay = calendar.startOfDay(for: lastCompleted)
+                    let daysSinceLastCompletion = calendar.dateComponents([.day], from: lastCompletedDay, to: today).day ?? 0
+                    
+                    // Reset streak if more than 1 day has passed for daily habits
+                    // Or adjust based on frequency
+                    if habit.frequency == .daily && daysSinceLastCompletion > 1 {
+                        habit.currentStreak = 0
+                    }
+                } else {
+                    // Never completed, streak is 0
+                    habit.currentStreak = 0
+                }
+                
+                // Update longest streak if current is longer
+                if habit.currentStreak > habit.longestStreak {
+                    habit.longestStreak = habit.currentStreak
+                }
+                
+                habit.updatedAt = Date()
+            }
+            
+            try context.save()
+            print("✅ Updated streaks for \(habits.count) habits")
+        } catch {
+            print("❌ Error updating streaks: \(error)")
+        }
+    }
+    
+    @MainActor
+    private func checkExpiredInvitations(context: ModelContext) async {
+        do {
+            let pendingStatus = InvitationStatus.pending
+            let descriptor = FetchDescriptor<TeamInvitation>(
+                predicate: #Predicate<TeamInvitation> { invitation in
+                    invitation.status == pendingStatus
+                }
+            )
+            let pendingInvitations = try context.fetch(descriptor)
+            
+            let now = Date()
+            var expiredCount = 0
+            
+            for invitation in pendingInvitations {
+                if let expiresAt = invitation.expiresAt, now > expiresAt {
+                    invitation.status = .expired
+                    expiredCount += 1
+                }
+            }
+            
+            if expiredCount > 0 {
+                try context.save()
+                print("✅ Marked \(expiredCount) invitations as expired")
+            }
+        } catch {
+            print("❌ Error checking expired invitations: \(error)")
+        }
+    }
+    
+    @MainActor
+    private func syncData(context: ModelContext) async {
+        // CloudKit sync is handled automatically by SwiftData,
+        // but we can trigger a save to ensure data is persisted
+        do {
+            try context.save()
+            print("✅ Data synced")
+        } catch {
+            print("❌ Error syncing data: \(error)")
+        }
+    }
+}
