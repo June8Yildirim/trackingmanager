@@ -24,6 +24,7 @@ extension ModelContainer {
             Team.self,
             SharedHabitParticipant.self,
             TeamInvitation.self,
+            SleepRecord.self,
         ])
 
         let configuration = ModelConfiguration(

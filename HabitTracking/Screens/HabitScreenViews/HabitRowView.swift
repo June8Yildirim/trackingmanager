@@ -63,6 +63,7 @@ struct HabitRowView: View {
                     }
                 
             }
+            
             // Compact heatmap for this habit (last 30 days)
             HabitHeatmapView(habit: habit)
          
@@ -71,21 +72,19 @@ struct HabitRowView: View {
             Button(action: toggleCompletion) {
                 ZStack {
                     Circle()
-                        .fill(isCompleted ? habit.swiftUIColor : Color.primaryBorderLight.opacity(colorScheme == .dark ? 0.2 : 0.3))
+                        .fill(isCompleted ? habit.swiftUIColor : Color.textTertiary(for: colorScheme))
                         .frame(width: 44, height: 44)
                     
                     Image(systemName: isCompleted ? "checkmark" : "plus")
-                        .foregroundColor(isCompleted ? .white : Color.textSecondary(for: colorScheme))
+                        .foregroundColor(isCompleted ? .white : Color.textPrimary(for: colorScheme))
                         .font(.headline)
                 }
             }
             .buttonStyle(PlainButtonStyle())
         }
-        .padding(.vertical, 8)
         .opacity(isCompleted ? 0.7 : 1.0)
-        .listRowBackground(
-            colorScheme == .light ? Color.lightBackground : Color.darkBackground
-        )
+        .listRowBackground(Color.cardBackground(for: colorScheme))
+ 
     }
     
     private func toggleCompletion() {
@@ -94,7 +93,7 @@ struct HabitRowView: View {
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
         
         if isCompleted {
-            // Remove completion
+            // Remove completion for the selected date
             habit.completions?.removeAll { completion in
                 completion.status == .completed &&
                 completion.date >= dayStart &&
@@ -104,8 +103,8 @@ struct HabitRowView: View {
             habit.totalAttempts = max(0, habit.totalAttempts - 1)
             habit.updateStreak()
         } else {
-            // Add completion
-            habit.completeToday()
+            // Add completion for the selected date
+            habit.completeToday(date: date)
         }
         
         try? modelContext.save()

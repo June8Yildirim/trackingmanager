@@ -1,405 +1,348 @@
 //
-//  ColorPreview.swift
+//  Color_Ext.swift
 //  HabitTracking
 //
 //  Created by Cuneyt Yildirim on 2025-12-31.
 //
 
+import Foundation
 import SwiftUI
 
-struct ColorPreview: View {
+
+
+// MARK: - Simple Color Palette Preview
+struct ThemeColorPalettePreview: View {
     @Environment(\.colorScheme) private var colorScheme
-    
-    let columns = [GridItem(.adaptive(minimum: 160), spacing: 16)]
+     
+    // Your theme-based colors array - Use Color methods
+    private var colors: [(name: String, color: Color, isGradient: Bool)] {
+        [
+            ("Text Primary", Color.textPrimary(for: colorScheme), false),
+            ("Text Secondary", Color.textSecondary(for: colorScheme), false),
+            ("Text Tertiary", Color.textTertiary(for: colorScheme), false),
+            ("Border", Color.border(for: colorScheme), false),
+            ("Shadow (Color)", Color.shadow(for: colorScheme), false), // This uses the Color version
+            ("Button Primary (Color)", Color.buttonPrimary(for: colorScheme), false), // This uses the Color version
+            ("Button Secondary (Color)", Color.buttonSecondary(for: colorScheme), false), // This uses the Color version
+            ("Button Tertiary", Color.buttonTertiary(for: colorScheme), false)
+        ]
+    }
+
+    // Gradient colors array - Use LinearGradient methods
+    private var gradientColors: [(name: String, gradient: LinearGradient)] {
+        [
+            ("Background Gradient Primary", Color.buttonGradient( colorScheme)),
+            ("Background Gradient Secondary", Color.buttonGradient( colorScheme, isPrimary: false)),
+           
+            ("Shadow (Gradient)", Color.shadow(for: colorScheme)), // Use LinearGradient directly
+             ("Card", LinearGradient.card(for: colorScheme))
+        ]
+    }
     
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                // Brand Colors Section
-                SectionView(title: "Brand Colors") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        ColorCard(color: .yellow, name: "Yellow")
-                        ColorCard(color: .orange, name: "Orange")
-                        ColorCard(color: .greenYellow, name: "Green Yellow")
-                        ColorCard(color: .yellowGreen, name: "Yellow Green")
-                        ColorCard(color: .cyan, name: "Cyan")
-                        ColorCard(color: .green, name: "Green")
-                        ColorCard(color: .teal, name: "Teal")
-                        ColorCard(color: .pink, name: "Pink")
-                        ColorCard(color: .purple, name: "Purple")
-                        ColorCard(color: .accent, name: "Accent")
-                        ColorCard(color: .accentSecondary, name: "Accent Secondary")
+        ZStack {
+            // Use theme-based background
+            Color.backgroundPrimary(for: colorScheme)
+                .ignoresSafeArea()
+            
+            ScrollView {
+                VStack(spacing: 25) {
+                    // Header
+                    VStack(spacing: 12) {
+                        Text("THEME COLOR SYSTEM")
+                            .font(.system(size: 28, weight: .black, design: .rounded))
+                            .foregroundColor(Color.textPrimary(for: colorScheme))
+                        
+                        Text(colorScheme == .light ? "Light Mode" : "Dark Mode")
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .foregroundColor(Color.textSecondary(for: colorScheme))
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 6)
+                            .background(
+                                Capsule()
+                                    .fill(Color.backgroundSecondary(for: colorScheme))
+                            )
+                    }
+                    .padding(.bottom, 10)
+                    
+                    // Solid Colors Grid
+                    VStack(alignment: .leading, spacing: 15) {
+                        Text("SOLID COLORS")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundColor(Color.textSecondary(for: colorScheme))
+                            .padding(.horizontal)
+                        
+                        LazyVGrid(columns: [
+                            GridItem(.flexible()),
+                            GridItem(.flexible())
+                        ], spacing: 15) {
+                            ForEach(colors, id: \.name) { colorItem in
+                                ColorCard(
+                                    name: colorItem.name,
+                                    color: colorItem.color,
+                                    colorScheme: colorScheme
+                                )
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
+                    
+                    // Gradients Section
+                    VStack(alignment: .leading, spacing: 15) {
+                        Text("GRADIENTS")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundColor(Color.textSecondary(for: colorScheme))
+                            .padding(.horizontal)
+                        
+                        ForEach(gradientColors, id: \.name) { gradientItem in
+                            GradientCard(
+                                name: gradientItem.name,
+                                gradient: gradientItem.gradient,
+                                colorScheme: colorScheme
+                            )
+                            .padding(.horizontal)
+                        }
+                    }
+                    
+                    // Usage Examples
+                    VStack(alignment: .leading, spacing: 15) {
+                        Text("USAGE EXAMPLES")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundColor(Color.textSecondary(for: colorScheme))
+                            .padding(.horizontal)
+                        
+                        ThemeExampleCard(colorScheme: colorScheme)
+                            .padding(.horizontal)
+                    }
+                    
+                    // Color Info
+                    VStack(alignment: .leading, spacing: 15) {
+                        Text("COLOR INFO")
+                            .font(.system(size: 18, weight: .bold, design: .rounded))
+                            .foregroundColor(Color.textSecondary(for: colorScheme))
+                            .padding(.horizontal)
+                        
+                        ColorInfoCard(colorScheme: colorScheme)
+                            .padding(.horizontal)
                     }
                 }
-                
-                // Dynamic Text Colors Section
-                SectionView(title: "Dynamic Text Colors") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        DynamicColorCard(
-                            lightColor: .textPrimaryLight,
-                            darkColor: .textPrimaryDark,
-                            name: "Text Primary",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .textSecondaryLight,
-                            darkColor: .textSecondaryDark,
-                            name: "Text Secondary",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .textSecondaryDark,
-                            darkColor: .textTertiaryDark,
-                            name: "Text Tertiary",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .textTertiaryDark,
-                            darkColor: .textQuaternaryDark,
-                            name: "Text Quaternary",
-                            scheme: colorScheme
-                        )
-                    }
-                }
-                
-                // Dynamic Background Colors Section
-                SectionView(title: "Dynamic Background Colors") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        DynamicColorCard(
-                            lightColor: .lightBackground,
-                            darkColor: .darkBackground,
-                            name: "Background",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .lightBackgroundSec,
-                            darkColor: .darkBackgroundSec,
-                            name: "Background Secondary",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .lightBackgroundTer,
-                            darkColor: .darkBackgroundTer,
-                            name: "Background Tertiary",
-                            scheme: colorScheme
-                        )
-                    }
-                }
-                
-                // Dynamic Border Colors Section
-                SectionView(title: "Dynamic Border Colors") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        DynamicColorCard(
-                            lightColor: .primaryBorderLight,
-                            darkColor: .primaryBorderDark,
-                            name: "Primary Border",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .secondaryBorderLight,
-                            darkColor: .secondaryBorderDark,
-                            name: "Secondary Border",
-                            scheme: colorScheme
-                        )
-                    }
-                }
-                
-                // Dynamic Card Colors Section
-                SectionView(title: "Dynamic Card Colors") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        DynamicColorCard(
-                            lightColor: .primaryCardLight,
-                            darkColor: .primaryCardDark,
-                            name: "Primary Card",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .secondaryCardLight,
-                            darkColor: .secondaryCardDark,
-                            name: "Secondary Card",
-                            scheme: colorScheme
-                        )
-                    }
-                }
-                
-                // Dynamic Shadow Colors Section
-                SectionView(title: "Dynamic Shadow Colors") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        DynamicColorCard(
-                            lightColor: .primaryShadowLight,
-                            darkColor: .primaryShadowDark,
-                            name: "Primary Shadow",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .secondaryShadowLight,
-                            darkColor: .secondaryShadowDark,
-                            name: "Secondary Shadow",
-                            scheme: colorScheme
-                        )
-                    }
-                }
-                
-                // Dynamic Button Colors Section
-                SectionView(title: "Dynamic Button Colors") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        DynamicColorCard(
-                            lightColor: .buttonPrimaryLight,
-                            darkColor: .buttonPrimaryDark,
-                            name: "Button Primary",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .buttonSecondaryLight,
-                            darkColor: .buttonSecondaryDark,
-                            name: "Button Secondary",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .buttonTertiaryLight,
-                            darkColor: .buttonTertiaryDark,
-                            name: "Button Tertiary",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .buttonPrimaryTextLight,
-                            darkColor: .textTertiaryDark,
-                            name: "Button Primary Text",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .buttonSecondaryTextLight,
-                            darkColor: .textTertiaryDark,
-                            name: "Button Secondary Text",
-                            scheme: colorScheme
-                        )
-                        DynamicColorCard(
-                            lightColor: .buttonTertiaryTextLight,
-                            darkColor: .textTertiaryDark,
-                            name: "Button Tertiary Text",
-                            scheme: colorScheme
-                        )
-                    }
-                }
-                
-                // Gradient Section
-                SectionView(title: "Gradients") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        GradientCard(gradient: .transparent, name: "Transparent")
-                        GradientCard(gradient: .darkBackPrimary, name: "Dark Background Primary")
-                        GradientCard(gradient: .lightBackPrimary, name: "Light Background Primary")
-                        GradientCard(gradient: .darkBackSec, name: "Dark Background Secondary")
-                        GradientCard(gradient: .lightBackSec, name: "Light Background Secondary")
-                        GradientCard(gradient: .darkBackTer, name: "Dark Background Tertiary")
-                        GradientCard(gradient: .lightBackTer, name: "Light Background Tertiary")
-                        GradientCard(gradient: .greenToYellow, name: "Green to Yellow")
-                        GradientCard(gradient: .subtleCard, name: "Subtle Card")
-                        GradientCard(gradient: .darkCard, name: "Dark Card")
-                        GradientCard(gradient: .accentHighlight, name: "Accent Highlight")
-                        GradientCard(gradient: .buttonPrimaryGradientLight, name: "Button Primary Light")
-                        GradientCard(gradient: .buttonSecondaryGradientLight, name: "Button Secondary Light")
-                        GradientCard(gradient: .buttonPrimaryGradientDark, name: "Button Primary Dark")
-                        GradientCard(gradient: .buttonSecondaryGradientDark, name: "Button Secondary Dark")
-                    }
-                }
-                // Helper Function Gradients Section
-                SectionView(title: "Helper Function Gradients") {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        GradientCard(
-                            gradient: Color.backgroundPrimary(for: .light),
-                            name: "Color.backgroundPrimary(.light)"
-                        )
-                        GradientCard(
-                            gradient: Color.backgroundPrimary(for: .dark),
-                            name: "Color.backgroundPrimary(.dark)"
-                        )
-                        GradientCard(
-                            gradient: Color.backgroundSecondary(for: .light),
-                            name: "Color.backgroundSecondary(.light)"
-                        )
-                        GradientCard(
-                            gradient: Color.backgroundSecondary(for: .dark),
-                            name: "Color.backgroundSecondary(.dark)"
-                        )
-                        GradientCard(
-                            gradient: Color.backgroundTertiary(for: .light),
-                            name: "Color.backgroundTertiary(.light)"
-                        )
-                        GradientCard(
-                            gradient: Color.backgroundTertiary(for: .dark),
-                            name: "Color.backgroundTertiary(.dark)"
-                        )
-                        GradientCard(
-                            gradient: Color.backgroundTransparent(for: .light),
-                            name: "Color.backgroundTransparent(.light)"
-                        )
-                        GradientCard(
-                            gradient: Color.backgroundTransparent(for: .dark),
-                            name: "Color.backgroundTransparent(.dark)"
-                        )
-                        GradientCard(
-                            gradient: Color.transparent(for: .light),
-                            name: "Color.transparent(.light)"
-                        )
-                        GradientCard(
-                            gradient: Color.transparent(for: .dark),
-                            name: "Color.transparent(.dark)"
-                        )
-                    }
-                }
+                .padding(.vertical, 25)
             }
         }
-        
+        .navigationTitle("Color Palette")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
-// Helper view for sections
-struct SectionView<Content: View>: View {
-    let title: String
-    let content: Content
+
+// MARK: - Color Card Component
+struct ColorCard: View {
+    let name: String
+    let color: Color
+    let colorScheme: ColorScheme
     
-    init(title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.content = content()
+    var body: some View {
+        VStack(spacing: 8) {
+            // Color preview
+            RoundedRectangle(cornerRadius: 12)
+                .fill(color)
+                .frame(height: 80)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.border(for: colorScheme), lineWidth: 1)
+                )
+            
+            // Color info
+            VStack(spacing: 4) {
+                Text(name)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundColor(Color.textPrimary(for: colorScheme))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.9)
+                
+                Text(color.hexToString)
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(Color.textTertiary(for: colorScheme))
+            }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 15)
+                .fill(Color.backgroundSecondary(for: colorScheme))
+        )
     }
+}
+
+// MARK: - Gradient Card Component
+struct GradientCard: View {
+    let name: String
+    let gradient: LinearGradient
+    let colorScheme: ColorScheme
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(name)
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundColor(Color.textPrimary(for: colorScheme))
+            
+            RoundedRectangle(cornerRadius: 12)
+                .fill(gradient)
+                .frame(height: 60)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.border(for: colorScheme), lineWidth: 1)
+                )
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 15)
+                .fill(Color.card(for: colorScheme))
+        )
+    }
+}
+
+// MARK: - Theme Example Card
+struct ThemeExampleCard: View {
+    let colorScheme: ColorScheme
+    
+    var body: some View {
+        VStack(spacing: 15) {
+            // Card header
+            HStack {
+                Circle()
+                    .fill(Color.accent)
+                    .frame(width: 40, height: 40)
+                    .overlay(
+                        Circle()
+                            .stroke(Color.border(for: colorScheme), lineWidth: 1)
+                    )
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Example Card")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundColor(Color.textPrimary(for: colorScheme))
+                    
+                    Text("Using theme colors")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundColor(Color.textSecondary(for: colorScheme))
+                }
+                
+                Spacer()
+            }
+            
+            // Sample text
+            Text("This card demonstrates how all theme colors work together in a real interface. Notice the hierarchy and contrast.")
+                .font(.system(size: 14, weight: .regular, design: .rounded))
+                .foregroundColor(Color.textTertiary(for: colorScheme))
+                .multilineTextAlignment(.leading)
+            
+            // Sample buttons
+            HStack(spacing: 12) {
+                Button(action: {}) {
+                    Text("Primary")
+                        .font(Font.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundColor(Color.textPrimary(for: colorScheme))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .cornerRadius(8)
+                }
+                .buttonStyle(.plain)
+                .background(Color.buttonGradient( colorScheme))
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.border(for: colorScheme), lineWidth: 1)
+                )
+
+                Button(action: {}) {
+                    Text("Secondary")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundColor(Color.buttonSecondaryTextLight)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                      
+                }
+                 .background(Color.buttonGradient( colorScheme,isPrimary: false))
+                    .cornerRadius(8)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color.border(for: colorScheme), lineWidth: 1)
+                    )
+            }
+        }
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 15)
+                .fill(Color.cardBackground(for: colorScheme))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 15)
+                        .stroke(Color.border(for: colorScheme), lineWidth: 1)
+                )
+        )
+    }
+}
+
+// MARK: - Color Info Card
+struct ColorInfoCard: View {
+    let colorScheme: ColorScheme
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.headline)
-                .foregroundColor(.primary)
+            Text("About This Color System")
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundColor(Color.textPrimary(for: colorScheme))
             
-            content
-        }
-    }
-}
-
-// Rest of your existing ColorCard, DynamicColorCard, and GradientCard views remain the same
-// (keeping the same implementation as in your original code)
-
-struct ColorCard: View {
-    let color: Color
-    let name: String
-    
-    var body: some View {
-        VStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(color)
-                .frame(height: 50)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.3), lineWidth: 1)
-                )
-            
-            Text(name)
-                .font(.caption)
-                .foregroundColor(.primary)
-            
-            Text(color.description)
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(8)
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
-    }
-}
-
-struct DynamicColorCard: View {
-    let lightColor: Color
-    let darkColor: Color
-    let name: String
-    let scheme: ColorScheme
-    
-    var currentColor: Color {
-        scheme == .light ? lightColor : darkColor
-    }
-    
-    var body: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(currentColor)
-                    .frame(height: 50)
-                
-                // Show both variants in corners
-                HStack {
-                    Circle()
-                        .fill(lightColor)
-                        .frame(width: 20, height: 20)
-                        .overlay(Circle().stroke(Color.white, lineWidth: 2))
-                    
-                    Spacer()
-                    
-                    Circle()
-                        .fill(darkColor)
-                        .frame(width: 20, height: 20)
-                        .overlay(Circle().stroke(Color.white, lineWidth: 2))
-                }
-                .padding(8)
+            VStack(alignment: .leading, spacing: 8) {
+                infoRow("Total Colors", "\(11) unique colors")
+                infoRow("Theme Support", "Light & Dark modes")
+                infoRow("Color Functions", "Dynamic theme switching")
+                infoRow("Accessibility", "WCAG compliant contrast")
+                infoRow("Gradients", "\(6) theme gradients")
             }
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.3), lineWidth: 1)
-            )
-            
-            Text(name)
-                .font(.caption)
-                .foregroundColor(.primary)
-            
-            Text("Current: \(scheme == .light ? "Light" : "Dark")")
-                .font(.system(size: 10))
-                .foregroundColor(.secondary)
         }
-        .padding(8)
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
-    }
-}
-
-struct GradientCard: View {
-    let gradient: LinearGradient
-    let name: String
-    
-    var body: some View {
-        VStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 12)
-                .fill(gradient)
-                .frame(height: 90)
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: 15)
+                .fill(Color.backgroundSecondary(for: colorScheme))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 15)
+                        .stroke(Color.border(for: colorScheme), lineWidth: 1)
                 )
+        )
+    }
+    
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundColor(Color.textSecondary(for: colorScheme))
             
-            Text(name)
-                .font(.caption)
-                .foregroundColor(.primary)
+            Spacer()
             
-            Text("LinearGradient")
-                .font(.system(size: 10))
-                .foregroundColor(.secondary)
+            Text(value)
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .foregroundColor(Color.textPrimary(for: colorScheme))
         }
-        .padding(8)
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
     }
 }
 
-struct ColorPreview_Previews: PreviewProvider {
+// MARK: - Preview Provider
+struct ThemeColorPalettePreview_Previews: PreviewProvider {
     static var previews: some View {
         NavigationView {
-            ColorPreview()
+            ThemeColorPalettePreview()
+                .preferredColorScheme(.light)
         }
-        .previewDisplayName("Light Mode")
-        .preferredColorScheme(.light)
         
         NavigationView {
-            ColorPreview()
+            ThemeColorPalettePreview()
+                .preferredColorScheme(.dark)
         }
-        .previewDisplayName("Dark Mode")
-        .preferredColorScheme(.dark)
     }
 }
+
+
+
+
+

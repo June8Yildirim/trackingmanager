@@ -60,3 +60,23 @@ extension View {
     }
 
 }
+//extension View {
+//    func appFont(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> some View {
+//        self.font(.custom("American Typewriter", size: UIFont.preferredFont(forTextStyle: UIFont.TextStyle(from: style)).pointSize, relativeTo: style))
+//            .fontWeight(weight)
+//    }
+//}
+
+// Map SwiftUI TextStyle to UIFont for dynamic sizing
+//extension UIFont.TextStyle {
+//    init(from style: Font.TextStyle) {
+//        switch style {
+//        case .largeTitle: self = .largeTitle
+//        case .title: self = .title1
+//        case .headline: self = .headline
+//        case .body: self = .body
+//        case .caption: self = .caption1
+//        default: self = .body
+//        }
+//    }
+//}

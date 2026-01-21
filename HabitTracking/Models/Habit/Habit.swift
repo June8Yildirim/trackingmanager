@@ -433,13 +433,15 @@ extension Habit {
     func completeToday(
         value: Int? = nil,
         notes: String? = nil,
-        mood: Int? = nil
+        mood: Int? = nil,
+        date: Date? = nil
     ) {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
+        let targetDate = date ?? Date()
+        let targetDayStart = calendar.startOfDay(for: targetDate)
         
-        // Remove any existing completion for today
-        completions?.removeAll { calendar.isDate($0.date, inSameDayAs: today) }
+        // Remove any existing completion for the target date
+        completions?.removeAll { calendar.isDate($0.date, inSameDayAs: targetDayStart) }
         
         let completionValue = value ?? (type == .boolean ? 1 : targetValue)
         let status: CompletionStatus =
@@ -447,7 +449,7 @@ extension Habit {
         
         let completion = HabitCompletion(
             habit: self,
-            date: Date(),
+            date: targetDate,
             value: completionValue,
             status: status,
             notes: notes,
@@ -458,7 +460,7 @@ extension Habit {
         
         if status == .completed {
             totalCompletions += 1
-            lastCompletedDate = Date()
+            lastCompletedDate = targetDate
         }
         
         totalAttempts += 1

@@ -19,7 +19,7 @@ struct HabitHeatmapView: View {
         var data: [Bool] = []
         
         // Last 30 days
-        for dayOffset in -29...0 {
+        for dayOffset in -13...0 {
             if let date = calendar.date(byAdding: .day, value: dayOffset, to: now) {
                 let dayStart = calendar.startOfDay(for: date)
                 let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
@@ -44,7 +44,7 @@ struct HabitHeatmapView: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
             ForEach(0..<data.count, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(data[index] ? habit.swiftUIColor : Color.primaryBorderLight.opacity(colorScheme == .dark ? 0.15 : 0.2))
+                    .fill(data[index] ? habit.swiftUIColor : Color.textSecondary(for: colorScheme).opacity(0.2))
                     .frame(width: 8, height: 8)
             }
         }

@@ -112,7 +112,7 @@ extension Color {
     static let secondaryCardLight = slateLight1
     
     // Dark Mode Cards
-    static let primaryCardDark = midnightElevated
+    static let primaryCardDark = midnightElevated.opacity(0.4)
     static let secondaryCardDark = midnightAlt
     
     // MARK: - Shadow Colors
@@ -128,11 +128,11 @@ extension Color {
     // MARK: - Button Colors
     
     // Primary Button - Light Mode
-    static let buttonPrimaryLight =  indigoPrimary
+    static let buttonPrimaryLight =  indigoPrimary.opacity(0.6)
     static let buttonPrimaryTextLight = white
     
     // Primary Button - Dark Mode
-    static let buttonPrimaryDark = indigoBright
+    static let buttonPrimaryDark = indigoBright.opacity(0.3)
     static let buttonPrimarytextPrimaryDark = white
     
     // Secondary Button - Light Mode
@@ -154,6 +154,19 @@ extension Color {
     static let darkShadow = Color.darkBackground
     static let lightShadow = Color.lightBackground
     
+    
+    static func accent(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.orange : Color.purple
+    }
+//    // MARK: - New Brand Colors
+//        static let budgetDarkGreen = Color(hex: "#012D2D")  // Primary
+//        static let budgetSage = Color(hex: "#C0C4B1")       // Secondary/Background
+//        static let budgetAccentOrange = Color(hex: "#DC704F") // Accent/Alert
+//        
+//        // Update existing aliases to use these new colors
+//        static let budgetPrimary = budgetDarkGreen
+//        static let budgetSecondary = budgetSage
+//        static let budgetAccent = budgetAccentOrange
 }
 
 // MARK: - LinearGradient Extensions
@@ -180,13 +193,13 @@ extension LinearGradient {
     )
         
     static let darkShadow = LinearGradient(
-        colors: [Color.lightBackground,Color.lightBackgroundSec],
+        colors: [Color.lightBackground.opacity(0.1),Color.lightBackgroundSec.opacity(0.3)],
         startPoint: .top,
         endPoint: .bottom
     )
     
     static let lightShadow = LinearGradient(
-        colors: [Color.darkBackground,Color.darkBackgroundSec],// slateLight1Color],
+        colors: [Color.darkBackground.opacity(0.1),Color.darkBackgroundSec.opacity(0.3)],// slateLight1Color],
         startPoint: .top,
         endPoint: .bottom
     )
@@ -198,7 +211,7 @@ extension LinearGradient {
     )
     
     static let lightBackSec = LinearGradient(
-        colors: [Color.lightBackgroundSec,Color.lightBackgroundTer],// slateLight2Color],
+        colors: [Color.lightShadow,Color.lightBackgroundTer],// slateLight2Color],
         startPoint: .top,
         endPoint: .bottom
     )
@@ -222,13 +235,13 @@ extension LinearGradient {
     )
     
     static let subtleCard = LinearGradient(
-        colors: [Color.accent.opacity(0.8), Color.gray.opacity(0.1),Color.accentSecondary],
+        colors: [Color.secondaryCardLight ,Color.primaryShadowDark.opacity(0.4)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     
     static let darkCard = LinearGradient(
-        colors: [Color.darkBackgroundTer,Color.darkBackground],// midnightAltColor],
+        colors: [Color.secondaryCardLight,Color.primaryShadowLight.opacity(0.4)],// midnightAltColor],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
@@ -241,29 +254,62 @@ extension LinearGradient {
     
     // Button Gradients - Light Mode
     static let buttonPrimaryGradientLight = LinearGradient(
-        colors: [Color.primaryCardDark,Color.textPrimaryDark,Color.secondaryCardDark],
-        startPoint: .leading,
-        endPoint: .trailing
+        colors: [Color.primaryCardDark,Color.secondaryCardDark],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
     )
     
     static let buttonSecondaryGradientLight = LinearGradient(
-        colors: [ Color.primaryCardLight, Color.textPrimaryDark, Color.secondaryCardLight  ],
-        startPoint: .leading,
-        endPoint: .trailing
+        colors: [ Color.darkBackground.opacity(0.6), Color.primaryCardDark  ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
     )
     
-    // Button Gradients - Dark Mode
+    // Button Gradients – Dark Mode (Improved)
     static let buttonPrimaryGradientDark = LinearGradient(
-        colors: [ Color.buttonPrimaryDark, Color.textPrimaryDark,Color.buttonSecondaryDark  ],
-        startPoint: .leading,
-        endPoint: .trailing
+        colors: [
+            Color.buttonPrimaryDark.opacity(0.95),
+            Color.buttonSecondaryDark.opacity(0.9)
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
     )
+
     
     static let buttonSecondaryGradientDark = LinearGradient(
-        colors: [Color.buttonPrimaryLight, Color.buttonSecondaryDark,Color.buttonPrimaryDark],
+        colors: [Color.buttonPrimaryLight,
+                 Color.buttonPrimaryDark],
         startPoint: .leading,
         endPoint: .trailing
     )
+    
+    static func backgroundPrimary(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .light ? lightBackPrimary : darkBackPrimary
+        }
+    static func backgroundSecondary(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .light ? lightBackSec : darkBackSec
+        }
+        
+        static func backgroundTertiary(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .light ? lightBackTer : darkBackTer
+        }
+        
+        static func shadow(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .light ? lightShadow : darkShadow
+        }
+        
+        static func buttonPrimary(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .light ? buttonPrimaryGradientLight : buttonPrimaryGradientDark
+        }
+        
+        static func buttonSecondary(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .light ? buttonSecondaryGradientLight : buttonSecondaryGradientDark
+        }
+        
+        static func card(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .light ? subtleCard : darkCard
+        }
+        
 }
 
 // MARK: - Color Helper Functions
@@ -305,7 +351,11 @@ extension Color {
         scheme == .light
         ? Color.lightShadow : Color.darkShadow
     }
-
+    
+    static func cardBackground(for scheme: ColorScheme) -> Color {
+        scheme == .light ? primaryCardLight : primaryCardDark
+    }
+    
     // MARK: Text Colours
     static func textPrimary(for scheme: ColorScheme) -> Color {
         scheme == .light ? Color.textPrimaryLight : Color.textPrimaryDark
@@ -379,4 +429,41 @@ extension Color {
             lroundf(b * 255)
         )
     }
+    
+    // MARK: - Color Scheme Aware Gradients
+    
+        
+        static func shadow(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .dark ? LinearGradient.darkShadow : LinearGradient.lightShadow
+        }
+        
+        static func buttonPrimaryGradient(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .dark ? LinearGradient.buttonPrimaryGradientDark : LinearGradient.buttonPrimaryGradientLight
+        }
+        
+        static func buttonSecondaryGradient(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .dark ? LinearGradient.buttonSecondaryGradientDark : LinearGradient.buttonSecondaryGradientLight
+        }
+        
+        static func card(for scheme: ColorScheme) -> LinearGradient {
+            scheme == .dark ? LinearGradient.darkCard : LinearGradient.subtleCard
+        }
+        
+        // MARK: - Convenience View Modifiers
+        
+        /// Applies the appropriate background gradient based on color scheme
+        static func backgroundGradient(_ scheme: ColorScheme) -> LinearGradient {
+            backgroundPrimary(for: scheme)
+        }
+        
+        /// Applies the appropriate card gradient based on color scheme
+        static func cardGradient(_ scheme: ColorScheme) -> LinearGradient {
+            card(for: scheme)
+        }
+        
+        /// Applies the appropriate button gradient based on color scheme and button type
+        static func buttonGradient(_ scheme: ColorScheme, isPrimary: Bool = true) -> LinearGradient {
+            isPrimary ? buttonPrimaryGradient(for: scheme) : buttonSecondaryGradient(for: scheme)
+        }
+    
 }

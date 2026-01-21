@@ -13,33 +13,50 @@ struct DailyHabitsScreen: View {
     @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \Habit.createdAt, order: .reverse) private var habits: [Habit]
     @State private var showingAddHabit = false
+    @State private var showPomodoroScreen = false
+    @State private var selectedDate = Date()
     
-    private var today = Date()
+    private var today: Date { Date() }
+    private let calendar = Calendar.current
     
     private var activeHabits: [Habit] {
         habits.filter { $0.status == .active }
     }
     
-    private var habitsForToday: [Habit] {
+    private var habitsForSelectedDate: [Habit] {
         activeHabits.filter { habit in
             if habit.frequency == .weekly {
                 // For weekly habits, show if scheduled for any day this week
                 return isScheduledThisWeek(habit)
             } else {
-                return habit.isScheduledForDate(today)
+                return habit.isScheduledForDate(selectedDate)
             }
         }
     }
     
-    private var completedHabitsToday: [Habit] {
-        habitsForToday.filter { habit in
-            isCompletedToday(habit)
+    private var completedHabitsForSelectedDate: [Habit] {
+        habitsForSelectedDate.filter { habit in
+            isCompletedForDate(habit, date: selectedDate)
         }
     }
     
-    private var incompleteHabitsToday: [Habit] {
-        habitsForToday.filter { habit in
-            !isCompletedToday(habit)
+    private var incompleteHabitsForSelectedDate: [Habit] {
+        habitsForSelectedDate.filter { habit in
+            !isCompletedForDate(habit, date: selectedDate)
+        }
+    }
+    
+    private var isSelectedDateToday: Bool {
+        calendar.isDate(selectedDate, inSameDayAs: today)
+    }
+    
+    private var dateHeaderText: String {
+        if isSelectedDateToday {
+            return "Today"
+        } else {
+            let formatter = DateFormatter()
+            formatter.dateStyle = .medium
+            return formatter.string(from: selectedDate)
         }
     }
     
@@ -50,30 +67,30 @@ struct DailyHabitsScreen: View {
                 if hasWeeklyHabits {
                     Section {
                         ForEach(activeHabits.filter { $0.frequency == .weekly && isScheduledThisWeek($0) }) { habit in
-                            WeeklyHabitRowView(habit: habit, today: today)
+                            WeeklyHabitRowView(habit: habit, today: selectedDate)
                         }
                     } header: {
                         Text("This Week")
                     }
                 }
                 
-                // Incomplete habits for today
-                if !incompleteHabitsToday.isEmpty {
+                // Incomplete habits for selected date
+                if !incompleteHabitsForSelectedDate.isEmpty {
                     Section {
-                        ForEach(incompleteHabitsToday) { habit in
-                            HabitRowView(habit: habit, date: today)
+                        ForEach(incompleteHabitsForSelectedDate) { habit in
+                            HabitRowView(habit: habit, date: selectedDate)
                         }
                         .onDelete(perform: deleteHabits)
                     } header: {
-                        Text("Today")
+                        Text(dateHeaderText)
                     }
                 }
                 
-                // Completed habits for today
-                if !completedHabitsToday.isEmpty {
+                // Completed habits for selected date
+                if !completedHabitsForSelectedDate.isEmpty {
                     Section {
-                        ForEach(completedHabitsToday) { habit in
-                            HabitRowView(habit: habit, date: today)
+                        ForEach(completedHabitsForSelectedDate) { habit in
+                            HabitRowView(habit: habit, date: selectedDate)
                         }
                         .onDelete(perform: deleteHabits)
                     } header: {
@@ -82,11 +99,11 @@ struct DailyHabitsScreen: View {
                 }
                 
                 // Other active habits
-                let otherHabits = activeHabits.filter { !habitsForToday.contains($0) }
+                let otherHabits = activeHabits.filter { !habitsForSelectedDate.contains($0) }
                 if !otherHabits.isEmpty {
                     Section {
                         ForEach(otherHabits) { habit in
-                            HabitRowView(habit: habit, date: today)
+                            HabitRowView(habit: habit, date: selectedDate)
                         }
                         .onDelete(perform: deleteHabits)
                     } header: {
@@ -94,18 +111,80 @@ struct DailyHabitsScreen: View {
                     }
                 }
             }
-            .navigationTitle("My Habits")
+            .listRowSpacing(15) // Adds 12pt of space between every row
+            .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(Color.backgroundTertiary(for: colorScheme)          )
+            .background(Color.backgroundPrimary(for: colorScheme)          )
+            
+            .navigationTitle("My Habits")
             .toolbar {
+                ToolbarItemGroup(placement: .principal) {
+                    HStack(spacing: 16) {
+                        // Previous date button
+                        Button(action: {
+                            withAnimation {
+                                selectedDate = calendar.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate
+                            }
+                        }) {
+                            Image(systemName: "chevron.left")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                        }
+                        
+                        // Date display
+                        Button(action: {
+                            // Reset to today on tap
+                            withAnimation {
+                                selectedDate = today
+                            }
+                        }) {
+                            VStack(spacing: 2) {
+                                Text(dateHeaderText)
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                
+                                if !isSelectedDateToday {
+                                    Text("Tap to return to today")
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                }
+                            }
+                        }
+                        
+                        // Next date button
+                        Button(action: {
+                            withAnimation {
+                                selectedDate = calendar.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate
+                            }
+                        }) {
+                            Image(systemName: "chevron.right")
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                        }
+                        .disabled(calendar.isDate(selectedDate, inSameDayAs: today) || selectedDate > today)
+                    }
+                }
+                
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: { showingAddHabit = true }) {
                         Image(systemName: "plus.circle.fill")
                             .font(.title2)
                     }
-                    .tint(Color.backgroundPrimary(for: colorScheme))
+                    .tint(Color.accent(for: colorScheme))
+                    
+                }
+                
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: { showPomodoroScreen = true }) {
+                        Image(systemName: "hourglass.circle")
+                            .font(.title2)
+                    }
+                    .tint(Color.accent(for: colorScheme))
 
                 }
+            }
+            .fullScreenCover(isPresented: $showPomodoroScreen){
+                PomodoroScreen()
             }
             .sheet(isPresented: $showingAddHabit) {
                 AddHabitView()
@@ -114,9 +193,7 @@ struct DailyHabitsScreen: View {
     }
     
     private func isScheduledThisWeek(_ habit: Habit) -> Bool {
-        let calendar = Calendar.current
-        let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
-        let weekEnd = calendar.dateInterval(of: .weekOfYear, for: today)?.end ?? today
+        let weekStart = calendar.dateInterval(of: .weekOfYear, for: selectedDate)?.start ?? selectedDate
         
         for dayOffset in 0..<7 {
             if let date = calendar.date(byAdding: .day, value: dayOffset, to: weekStart) {
@@ -132,9 +209,8 @@ struct DailyHabitsScreen: View {
         activeHabits.contains { $0.frequency == .weekly && isScheduledThisWeek($0) }
     }
     
-    private func isCompletedToday(_ habit: Habit) -> Bool {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: today)
+    private func isCompletedForDate(_ habit: Habit, date: Date) -> Bool {
+        let dayStart = calendar.startOfDay(for: date)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
         
         return (habit.completions ?? []).contains { completion in
@@ -146,7 +222,7 @@ struct DailyHabitsScreen: View {
     
     private func deleteHabits(offsets: IndexSet) {
         withAnimation {
-            var allHabits = incompleteHabitsToday + completedHabitsToday
+            var allHabits = incompleteHabitsForSelectedDate + completedHabitsForSelectedDate
             if hasWeeklyHabits {
                 allHabits.append(contentsOf: activeHabits.filter { $0.frequency == .weekly && isScheduledThisWeek($0) })
             }

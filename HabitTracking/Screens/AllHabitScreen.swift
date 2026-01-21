@@ -36,7 +36,7 @@ struct AllHabitScreen: View {
                                     modelContext.delete(habit) // This removes it from 'habits', updating 'activeHabits'
                                 } label: {
                                     Label("Delete", systemImage: "trash")
-                                }.tint(Color.border(for: colorScheme))
+                                }.tint(Color.orange)
                                 
                                 // 2. Share Button
                                 if !habit.isShared {
@@ -57,17 +57,17 @@ struct AllHabitScreen: View {
                                 } label: {
                                     Label("Edit", systemImage: "pencil")
                                 }
-                                .tint(Color.backgroundPrimary(for: colorScheme))
+                                .tint(Color.teal)
                             }
                     }
                 }
-                
-            }
-            
-            .navigationTitle("All Habits")
+            }            
+            .listRowSpacing(15) // Adds 12pt of space between every row
+            .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(Color.backgroundTertiary(for: colorScheme)          )
-            
+            .background(Color.backgroundPrimary(for: colorScheme)          )
+            .navigationTitle("All Habits")
+ 
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: { showingAddHabit = true }) {

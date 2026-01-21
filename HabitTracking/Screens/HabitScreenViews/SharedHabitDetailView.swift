@@ -193,10 +193,15 @@ struct ParticipantRowView: View {
             }
             
             Spacer()
-            
-            Text("Joined \(participant.joinedAt, style: .date)")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Today task is: \(participant.habit?.isCompletedToday ?? true ? "✔️" : "❌"  )")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Text("Joined \(participant.joinedAt, style: .date)")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                
+            }
         }
         .padding()
         .background(Color.backgroundSecondaryColor(for: colorScheme))

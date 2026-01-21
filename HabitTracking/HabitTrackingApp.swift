@@ -21,6 +21,7 @@ struct HabitTrackingApp: App {
     init() {
         container = ModelContainer.habitTrackerContainer
         setupBackgroundFetch()
+       
     }
     
     var body: some Scene {

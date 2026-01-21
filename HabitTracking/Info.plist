@@ -12,5 +12,9 @@
 	<array>
 		<string>ca.yildirim.HabitTracking.refresh</string>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>We need access to your sleep data to automatically track your sleep patterns and help you maintain healthy sleep habits.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>We need access to update your sleep data to keep your sleep records synchronized.</string>
 </dict>
 </plist>
