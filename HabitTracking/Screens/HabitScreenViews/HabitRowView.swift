@@ -14,24 +14,26 @@ struct HabitRowView: View {
     let date: Date
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
-   
+    @State private var elapsedTime: TimeInterval = 0
+    @State private var timer: Timer?
+    @State private var isRunning: Bool = false
+    
+    private var displayedTime: Int {
+        if isRunning {
+            return (habit.completedTime ?? 0) + Int(elapsedTime)
+        } else {
+            return habit.completedTime ?? 0
+        }
+    }
+    
     private var isCompleted: Bool {
         HabitUtils.isCompleted(habit: habit, date: date)
     }
-//
-//    private var isCompleted: Bool = {HabitUtils.isCompleted(habit: habit, date: date)}
-//    private var isCompleted: Bool {
-//        let calendar = Calendar.current
-//        let dayStart = calendar.startOfDay(for: date)
-//        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-//        
-//        return habit.completions.contains { completion in
-//            completion.status == .completed &&
-//            completion.date >= dayStart &&
-//            completion.date < dayEnd
-//        }
-//    }
     
+    private var isDuration: Bool {
+        habit.type == .duration
+    }
+ 
     var body: some View {
         HStack(spacing: 16) {
             // Icon and color
@@ -51,40 +53,86 @@ struct HabitRowView: View {
                     .font(.headline)
                     .foregroundColor(Color.textPrimary(for: colorScheme))
                             
-
-                    Label("\(habit.currentStreak)", systemImage: "flame.fill")
-                        .font(.caption)
-                        .foregroundColor(.orange)
-                    
-                    if habit.type != .boolean, let unit = habit.unit {
-                        Text("\(habit.targetValue) \(unit)")
-                            .font(.callout)
-                            .foregroundColor(Color.textSecondary(for: colorScheme))
-                    }
+                Label("\(habit.currentStreak)", systemImage: "flame.fill")
+                    .font(.caption)
+                    .foregroundColor(.orange)
                 
+                if habit.type != .boolean, let unit = habit.unit {
+                    Text("\(snToMin(time: habit.targetValue*60)) - \(snToMin(time: habit.completedTime ?? 0))")
+                        .font(.callout)
+                        .foregroundColor(Color.textSecondary(for: colorScheme))
+                        .frame(width: 120)
+                        .multilineTextAlignment(.leading)
+                }
+                
+                // Compact heatmap for this habit (last 30 days)
+                HabitHeatmapView(habit: habit).frame(width: 100)
             }
-            
-            // Compact heatmap for this habit (last 30 days)
-            HabitHeatmapView(habit: habit)
          
             Spacer()
-            // Completion button
-            Button(action: toggleCompletion) {
-                ZStack {
-                    Circle()
-                        .fill(isCompleted ? habit.swiftUIColor : Color.textTertiary(for: colorScheme))
-                        .frame(width: 44, height: 44)
-                    
-                    Image(systemName: isCompleted ? "checkmark" : "plus")
-                        .foregroundColor(isCompleted ? .white : Color.textPrimary(for: colorScheme))
-                        .font(.headline)
+            
+            if !isDuration {
+                // Completion button for non-duration habits
+                Button {
+                    toggleCompletion()
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(isCompleted ? habit.swiftUIColor : Color.textTertiary(for: colorScheme))
+                            .frame(width: 44, height: 44)
+                        
+                        Image(systemName: isCompleted ? "checkmark" : "plus")
+                            .foregroundColor(isCompleted ? .white : Color.textPrimary(for: colorScheme))
+                            .font(.headline)
+                    }
                 }
+                .buttonStyle(PlainButtonStyle())
+            } else {
+                // Duration habit controls
+                if isRunning {
+                    Text(timeString(from: elapsedTime))
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .foregroundStyle(.primary)
+                }
+                
+                Button {
+                    if isRunning {
+                       stopTimer()
+                       
+                        // Convert elapsed seconds to minutes and add to completedTime
+                        let elapsedMinutes = Int(elapsedTime) / 60
+                        if let currentTotal = habit.completedTime {
+                            habit.completedTime = currentTotal + elapsedMinutes
+                        } else {
+                            habit.completedTime = elapsedMinutes
+                        }
+                        
+                        // Check if target duration is reached (compare in minutes)
+                        if let completedMinutes = habit.completedTime,
+                           completedMinutes >= habit.targetValue && !isCompleted {
+                            toggleCompletion()
+                        }
+                        
+                       elapsedTime = 0
+                   } else {
+                       startTimer()
+                   }
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(isCompleted ? habit.swiftUIColor : Color.textTertiary(for: colorScheme))
+                            .frame(width: 44, height: 44)
+                        
+                        Image(systemName: isRunning ? "pause" : "play")
+                            .foregroundColor(isCompleted ? .white : Color.textPrimary(for: colorScheme))
+                            .font(.headline)
+                    }
+                }
+                .buttonStyle(PlainButtonStyle())
             }
-            .buttonStyle(PlainButtonStyle())
         }
         .opacity(isCompleted ? 0.7 : 1.0)
         .listRowBackground(Color.cardBackground(for: colorScheme))
- 
     }
     
     private func toggleCompletion() {
@@ -108,5 +156,34 @@ struct HabitRowView: View {
         }
         
         try? modelContext.save()
+    }
+    private func snToMin(time: Int) -> String {
+           let min = time / 60
+           let sec = time % 60
+           return String(format: "%d:%02d", min, sec)
+       }
+    private func startTimer() {
+        isRunning = true
+        timer = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { _ in
+            elapsedTime += 0.01
+        }
+    }
+    
+    private func stopTimer() {
+        isRunning = false
+        timer?.invalidate()
+        timer = nil
+    }
+    
+    private func timeString(from timeInterval: TimeInterval) -> String {
+        let hours = Int(timeInterval) / 3600
+        let minutes = Int(timeInterval) / 60 % 60
+        let seconds = Int(timeInterval) % 60
+ 
+        if hours > 0 {
+            return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            return String(format: "%02d:%02d", minutes, seconds)
+        }
     }
 }

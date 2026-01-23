@@ -11,7 +11,10 @@ import SwiftData
 struct DailyHabitsScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
-    @Query(sort: \Habit.createdAt, order: .reverse) private var habits: [Habit]
+    @Query(sort: [SortDescriptor(\Habit.name, order: .forward),
+                 SortDescriptor(\Habit.createdAt, order: .reverse)])
+    private var habits: [Habit]
+    
     @State private var showingAddHabit = false
     @State private var showPomodoroScreen = false
     @State private var selectedDate = Date()

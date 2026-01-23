@@ -592,3 +592,82 @@ struct PomodoroScreen_Previews: PreviewProvider {
         PomodoroScreen()
     }
 }
+
+
+struct TimeCounter: View {
+    @State private var elapsedTime: TimeInterval = 0
+    @State private var isRunning = false
+    @State private var timer: Timer?
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            // Time Display
+            Text(timeString(from: elapsedTime))
+                .font(.system(size: 48, weight: .bold, design: .monospaced))
+                .foregroundStyle(.primary)
+            
+            // Controls
+            HStack(spacing: 20) {
+                // Start/Pause Button
+                Button(action: toggleTimer) {
+                    Image(systemName: isRunning ? "pause.circle.fill" : "play.circle.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(isRunning ? .orange : .green)
+                }
+                
+                // Reset Button
+                Button(action: resetTimer) {
+                    Image(systemName: "arrow.clockwise.circle.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(.red)
+                }
+                .disabled(elapsedTime == 0)
+                .opacity(elapsedTime == 0 ? 0.5 : 1.0)
+            }
+        }
+        .padding()
+    }
+    
+    private func toggleTimer() {
+        if isRunning {
+            stopTimer()
+        } else {
+            startTimer()
+        }
+    }
+    
+    private func startTimer() {
+        isRunning = true
+        timer = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { _ in
+            elapsedTime += 0.01
+        }
+    }
+    
+    private func stopTimer() {
+        isRunning = false
+        timer?.invalidate()
+        timer = nil
+    }
+    
+    private func resetTimer() {
+        stopTimer()
+        elapsedTime = 0
+    }
+    
+    private func timeString(from timeInterval: TimeInterval) -> String {
+        let hours = Int(timeInterval) / 3600
+        let minutes = Int(timeInterval) / 60 % 60
+        let seconds = Int(timeInterval) % 60
+        let milliseconds = Int((timeInterval.truncatingRemainder(dividingBy: 1)) * 100)
+        
+        if hours > 0 {
+            return String(format: "%02d:%02d:%02d.%02d", hours, minutes, seconds, milliseconds)
+        } else {
+            return String(format: "%02d:%02d.%02d", minutes, seconds, milliseconds)
+        }
+    }
+}
+
+#Preview {
+    TimeCounter()
+}

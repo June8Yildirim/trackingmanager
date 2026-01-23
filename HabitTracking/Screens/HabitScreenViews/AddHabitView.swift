@@ -149,21 +149,35 @@ struct AddHabitView: View {
     }
     
     private func saveHabit() {
-        let habit = Habit(
-            name: name,
-            habitDescription: description.isEmpty ? nil : description,
-            category: selectedCategory,
-            frequency: selectedFrequency,
-            type: selectedType,
-            targetValue: targetValue,
-            unit: unit.isEmpty ? nil : unit,
-            colorHex: selectedColor,
-            icon: icon
-        )
-        habit.status = .active
-        modelContext.insert(habit)
-        dismiss()
-    }
+           if let existingHabit = habit {
+               // Update existing habit
+               existingHabit.name = name
+               existingHabit.habitDescription = description.isEmpty ? nil : description
+               existingHabit.category = selectedCategory
+               existingHabit.frequency = selectedFrequency
+               existingHabit.type = selectedType
+               existingHabit.targetValue = targetValue
+               existingHabit.unit = unit.isEmpty ? nil : unit
+               existingHabit.colorHex = selectedColor
+               existingHabit.icon = icon
+           } else {
+               // Create new habit
+               let newHabit = Habit(
+                   name: name,
+                   habitDescription: description.isEmpty ? nil : description,
+                   category: selectedCategory,
+                   frequency: selectedFrequency,
+                   type: selectedType,
+                   targetValue: targetValue,
+                   unit: unit.isEmpty ? nil : unit,
+                   colorHex: selectedColor,
+                   icon: icon
+               )
+               newHabit.status = .active
+               modelContext.insert(newHabit)
+           }
+           dismiss()
+       }
 }
 
  

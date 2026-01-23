@@ -19,6 +19,7 @@ final class Habit {
         var status: HabitStatus = HabitStatus.active  // Use your default status
         var type: HabitType = HabitType.boolean  // Use your default type
         var entries: [Date] = []
+        var completedTime: Int?
         
         // Target and measurement
         var targetValue: Int = 1
@@ -141,6 +142,7 @@ final class Habit {
         self.totalCompletions = 0
         self.totalAttempts = 0
         self.entries=[]
+        self.completedTime = 0
     }
 
     // MARK: - Date Scheduling Logic
