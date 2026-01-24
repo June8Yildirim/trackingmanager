@@ -23,15 +23,15 @@
 **Minimum iOS Version:** iOS 17.0+ (SwiftData requirement)  
 **Primary Language:** English
 
-### Key Features
+### Key Features (v1.0)
 - **Habit Tracking**: Create, manage, and track daily habits with multiple types (boolean, numeric, duration, checklist, periodic)
 - **Mood Tracking**: Log daily moods with calendar visualization and trend analysis
-- **Sleep Tracking**: Integration with HealthKit for automatic sleep data import
-- **Team Habits**: Share habits with teams and track progress collaboratively
 - **Analytics & Reports**: Comprehensive reports with heatmaps, streaks, and completion statistics
 - **Background Sync**: Automatic background updates for streaks and data synchronization
 - **CloudKit Sync**: iCloud synchronization across devices
 - **Customizable**: Color-coded habits, custom icons, flexible scheduling (daily, weekly, monthly, custom)
+
+**Note:** Version 1.0 does NOT include Sleep Tracking or Team Collaboration features.
 
 ---
 
@@ -62,8 +62,9 @@
 - **Rating:** 4+ (See [Age Rating](#age-rating) section for details)
 
 #### Privacy Policy URL
-- Required for HealthKit usage
+- **Required** for all apps that collect user data
 - See [Privacy Policy](#privacy-policy) section
+- **Note:** HealthKit is NOT used in v1.0, but privacy policy is still required
 
 ---
 
@@ -95,17 +96,6 @@ KEY FEATURES:
 • Mood trend charts to identify correlations
 • Link moods with habit completions for deeper insights
 
-😴 Sleep Integration
-• Automatic sleep data import from HealthKit
-• Manual sleep logging with quality ratings
-• Sleep duration tracking and statistics
-• Correlate sleep patterns with habit performance
-
-👥 Team Collaboration
-• Create teams and share habits with friends or family
-• Track shared habits together
-• Invite team members via AirDrop or share links
-• See team progress and motivate each other
 
 📈 Advanced Analytics
 • Detailed reports with completion percentages
@@ -286,10 +276,9 @@ Contact: [your-email]
 ## App Store Guidelines Compliance
 
 ### 1. HealthKit Guidelines
-- ✅ HealthKit is used only for sleep data (read-only)
-- ✅ Privacy policy clearly states HealthKit usage
-- ✅ Usage descriptions are provided in Info.plist
-- ✅ User can revoke access at any time
+- ✅ HealthKit is **NOT used in v1.0**
+- ✅ No HealthKit permissions required
+- ✅ No health data collected
 
 ### 2. Background Tasks
 - ✅ Background tasks are registered properly
@@ -327,7 +316,7 @@ Contact: [your-email]
   - [ ] App ID with correct capabilities
   - [ ] Provisioning profile (App Store distribution)
   - [ ] CloudKit container configured
-  - [ ] HealthKit capability enabled
+  - [ ] HealthKit capability **NOT needed** for v1.0
   - [ ] Background Modes configured
 
 #### Code Cleanup
@@ -421,19 +410,19 @@ Start your journey to better habits today!
 - [ ] Track duration habits with timer
 - [ ] Log mood entries
 - [ ] View reports and analytics
-- [ ] Create teams and share habits
-- [ ] HealthKit sleep data import
 - [ ] iCloud sync across devices
+- [ ] **NOT testing:** Sleep tracking (not in v1.0)
+- [ ] **NOT testing:** Team features (not in v1.0)
 
 #### Edge Cases
 - [ ] App works offline
-- [ ] Handle missing HealthKit permissions gracefully
 - [ ] Handle iCloud sync errors
 - [ ] Background task execution
 - [ ] App state restoration
 - [ ] Dark mode appearance
 - [ ] Different screen sizes
 - [ ] iOS version compatibility (iOS 17+)
+- [ ] **NOT testing:** HealthKit permissions (not in v1.0)
 
 #### Performance
 - [ ] App launches quickly
@@ -541,16 +530,16 @@ Start your journey to better habits today!
 ## Common Rejection Reasons and Solutions
 
 ### 1. Missing Privacy Policy
-**Issue:** App uses HealthKit but no privacy policy URL provided  
-**Solution:** Add privacy policy URL in App Store Connect
+**Issue:** App collects user data but no privacy policy URL provided  
+**Solution:** Add privacy policy URL in App Store Connect (required for all apps that collect data)
 
 ### 2. Incomplete Information
 **Issue:** Missing app description, screenshots, or other required fields  
 **Solution:** Complete all required fields in App Store Connect
 
 ### 3. HealthKit Usage Description
-**Issue:** Missing or unclear HealthKit usage descriptions  
-**Solution:** Ensure `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` are in Info.plist
+**Issue:** Not applicable for v1.0  
+**Solution:** HealthKit is not used in version 1.0, so no HealthKit usage descriptions are needed
 
 ### 4. App Crashes
 **Issue:** App crashes during review  
@@ -563,6 +552,7 @@ Start your journey to better habits today!
 ### 6. CloudKit Configuration
 **Issue:** CloudKit container not accessible  
 **Solution:** Verify CloudKit container identifier in entitlements matches App Store Connect
+- Container: `iCloud.ca.yildirim.HabitTracking`
 
 ---
 
@@ -584,13 +574,12 @@ Start your journey to better habits today!
 
 ### Version 1.0.0 (Initial Release)
 - Initial release
-- Habit tracking with multiple types
-- Mood tracking
-- Sleep tracking with HealthKit
-- Team collaboration
-- Analytics and reports
+- Habit tracking with multiple types (boolean, numeric, duration, checklist, periodic)
+- Mood tracking with calendar visualization
+- Analytics and reports with heatmaps
 - iCloud synchronization
-- Background sync
+- Background sync for streak updates
+- **Note:** Sleep tracking and team collaboration features will be added in future versions
 
 ---
 

@@ -8,9 +8,11 @@ Use this checklist during your actual App Store submission process.
 - [ ] Remove `DataSeeder.shared.loadSampleDataIfNeeded()` from production build (line 34 in HabitTrackingApp.swift)
 - [ ] Remove or comment out debug print statements
 - [ ] Verify all features work on physical device
-- [ ] Test HealthKit permissions flow
 - [ ] Test iCloud sync
 - [ ] Test background tasks
+- [ ] **NOT testing:** HealthKit (not in v1.0)
+- [ ] **NOT testing:** Sleep tracking (not in v1.0)
+- [ ] **NOT testing:** Team features (not in v1.0)
 
 ### Xcode Configuration
 - [ ] Version: `1.0.0`
@@ -19,14 +21,13 @@ Use this checklist during your actual App Store submission process.
 - [ ] Signing: App Store distribution profile
 - [ ] Capabilities:
   - [ ] CloudKit (iCloud.ca.yildirim.HabitTracking)
-  - [ ] HealthKit
   - [ ] Background Modes (fetch, processing, remote-notification)
+  - [ ] **NOT needed:** HealthKit (not in v1.0)
 
 ### Info.plist Verification
-- [ ] `NSHealthShareUsageDescription` present
-- [ ] `NSHealthUpdateUsageDescription` present
 - [ ] `BGTaskSchedulerPermittedIdentifiers` includes `ca.yildirim.HabitTracking.refresh`
 - [ ] `UIBackgroundModes` includes required modes
+- [ ] **NOT needed:** HealthKit usage descriptions (not in v1.0)
 
 ## App Store Connect Setup
 
@@ -95,20 +96,22 @@ Use this checklist during your actual App Store submission process.
 - [ ] Test creating and completing habits
 - [ ] Test mood tracking
 - [ ] Test date navigation
-- [ ] Test team features
 - [ ] Test iCloud sync
 - [ ] Test app in background
 - [ ] Test app launch and state restoration
 - [ ] Test dark mode
 - [ ] Test on different screen sizes
+- [ ] **NOT testing:** Sleep tracking (not in v1.0)
+- [ ] **NOT testing:** Team features (not in v1.0)
 
 ## Common Issues to Avoid
 
 - ❌ Don't submit with sample data loading enabled
-- ❌ Don't forget privacy policy URL
+- ❌ Don't forget privacy policy URL (required even without HealthKit)
 - ❌ Don't use placeholder screenshots
 - ❌ Don't submit incomplete app information
 - ❌ Don't forget to test on physical device
+- ❌ Don't mention sleep tracking or team features in app description (not in v1.0)
 
 ## After Submission
 

@@ -15,6 +15,7 @@ import SwiftUI
 struct MoodScreen: View {
     @Query(sort: \Mood.moodDate, order: .reverse) private var moods: [Mood]
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.modelContext) private var modelContext
     @State private var isAddMoodVisible: Bool = false
     @State private var selectedDate: Date = Date()
@@ -23,31 +24,44 @@ struct MoodScreen: View {
     @State private var noteText: String = ""
     @State private var showingNoteInput = false
     
+    private var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
+    
     var body: some View {
         NavigationStack {
-            ZStack {
-                Color.backgroundPrimary(for: colorScheme).ignoresSafeArea()
-                ScrollView {
-                    VStack {
-                        Text("How are you feeling today?")
-                            .font(.title2)
-                            .padding()
-                        MonthlyMoodCalendarView(moods: moods, selectedDate: $selectedDate)
-                    }
+            if isIPad {
+                iPadLayout
+            } else {
+                iPhoneLayout
+            }
+        }
+    }
+    
+    private var iPhoneLayout: some View {
+        ZStack {
+            Color.backgroundPrimary(for: colorScheme).ignoresSafeArea()
+            ScrollView {
+                VStack {
+                    Text("How are you feeling today?")
+                        .font(.title2)
+                        .padding()
+                    MonthlyMoodCalendarView(moods: moods, selectedDate: $selectedDate)
                 }
-                .navigationTitle("Daily Mood")
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button(action: {
-                            selectedDate = Date()
-                            loadSelectedDateMood()
-                            isAddMoodVisible.toggle()
-                        }) {
-                            Image(systemName: "plus.square")
-                        }
+            }
+            .navigationTitle("Daily Mood")
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(action: {
+                        selectedDate = Date()
+                        loadSelectedDateMood()
+                        isAddMoodVisible.toggle()
+                    }) {
+                        Image(systemName: "plus.square")
                     }
                 }
             }
+        }
             .sheet(isPresented: $isAddMoodVisible) {
                 MoodSelectionSheet(
                     selectedDate: selectedDate,
@@ -61,9 +75,104 @@ struct MoodScreen: View {
             .onChange(of: selectedDate) {
                 loadSelectedDateMood()
             }
-        }
     }
     
+    private var iPadLayout: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                // Left sidebar - Date picker and stats
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Daily Mood")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .padding(.horizontal)
+                        .padding(.top)
+                    
+                    Text("How are you feeling?")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal)
+                    
+                    // Date picker
+                    DatePicker("Select Date", selection: $selectedDate, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .padding()
+                        .background(Color.cardBackground(for: colorScheme))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal)
+                        .onChange(of: selectedDate) {
+                            loadSelectedDateMood()
+                        }
+                    
+                    // Current mood display
+                    if let mood = selectedMood {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Selected Date")
+                                .font(.headline)
+                                .foregroundColor(.secondary)
+                            
+                            HStack {
+                                Text(mood.emoji)
+                                    .font(.system(size: 40))
+                                
+                                VStack(alignment: .leading) {
+                                    Text(mood.name)
+                                        .font(.title3)
+                                        .fontWeight(.semibold)
+                                    
+                                    if !noteText.isEmpty {
+                                        Text(noteText)
+                                            .font(.subheadline)
+                                            .foregroundColor(.secondary)
+                                            .lineLimit(2)
+                                    }
+                                }
+                                
+                                Spacer()
+                            }
+                        }
+                        .padding()
+                        .background(Color.cardBackground(for: colorScheme))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal)
+                    }
+                    
+                    Spacer()
+                    
+                    Button(action: {
+                        selectedDate = Date()
+                        loadSelectedDateMood()
+                        isAddMoodVisible.toggle()
+                    }) {
+                        HStack {
+                            Image(systemName: "plus.circle.fill")
+                            Text("Add Mood")
+                        }
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.accent)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom)
+                }
+                .frame(width: min(350, geometry.size.width * 0.35))
+                .background(Color.backgroundSecondary(for: colorScheme))
+                
+                // Main content - Calendar
+                ScrollView {
+                    VStack(spacing: 20) {
+                        MonthlyMoodCalendarView(moods: moods, selectedDate: $selectedDate)
+                            .padding()
+                    }
+                }
+                .background(Color.backgroundPrimary(for: colorScheme))
+                .navigationTitle("Mood Tracking")
+            }
+        }
+    }
     private func loadSelectedDateMood() {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: selectedDate)

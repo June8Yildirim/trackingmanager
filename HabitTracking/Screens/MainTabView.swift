@@ -13,8 +13,13 @@ import SwiftData
 struct MainTabView: View {
     @State private var selectedTab = 0
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var navigationPath = NavigationPath()
     @State private var isMenuOpen = false
+    
+    private var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
     
     var body: some View {
         ZStack {
@@ -59,6 +64,7 @@ struct MainTabView: View {
             .background(Color.backgroundTransparent(for: colorScheme))
             .tint(Color.accent)
             .zIndex(0)
+            .tabViewStyle(isIPad ? .automatic : .automatic)
             
 //            // Floating Hamburger Button (Always on top)
 //            VStack {

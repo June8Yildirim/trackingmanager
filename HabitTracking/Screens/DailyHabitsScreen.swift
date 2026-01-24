@@ -11,6 +11,7 @@ import SwiftData
 struct DailyHabitsScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query(sort: [SortDescriptor(\Habit.name, order: .forward),
                  SortDescriptor(\Habit.createdAt, order: .reverse)])
     private var habits: [Habit]
@@ -21,6 +22,10 @@ struct DailyHabitsScreen: View {
     
     private var today: Date { Date() }
     private let calendar = Calendar.current
+    
+    private var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
     
     private var activeHabits: [Habit] {
         habits.filter { $0.status == .active }
@@ -65,7 +70,16 @@ struct DailyHabitsScreen: View {
     
     var body: some View {
         NavigationStack {
-            List {
+            if isIPad {
+                iPadLayout
+            } else {
+                iPhoneLayout
+            }
+        }
+    }
+    
+    private var iPhoneLayout: some View {
+        List {
                 // Weekly habits section (if any)
                 if hasWeeklyHabits {
                     Section {
@@ -192,6 +206,192 @@ struct DailyHabitsScreen: View {
             .sheet(isPresented: $showingAddHabit) {
                 AddHabitView()
             }
+    }
+    
+    private var iPadLayout: some View {
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                // Left sidebar - Date navigation and stats
+                VStack(spacing: 20) {
+                    // Date picker
+                    VStack(spacing: 12) {
+                        Text(dateHeaderText)
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .foregroundColor(.primary)
+                        
+                        HStack(spacing: 16) {
+                            Button(action: {
+                                withAnimation {
+                                    selectedDate = calendar.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate
+                                }
+                            }) {
+                                Image(systemName: "chevron.left")
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                    .frame(width: 44, height: 44)
+                                    .background(Color.cardBackground(for: colorScheme))
+                                    .clipShape(Circle())
+                            }
+                            
+                            Button(action: {
+                                withAnimation {
+                                    selectedDate = today
+                                }
+                            }) {
+                                Text("Today")
+                                    .font(.subheadline)
+                                    .foregroundColor(.primary)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
+                                    .background(Color.accent(for: colorScheme))
+                                    .foregroundColor(.white)
+                                    .clipShape(Capsule())
+                            }
+                            
+                            Button(action: {
+                                withAnimation {
+                                    selectedDate = calendar.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate
+                                }
+                            }) {
+                                Image(systemName: "chevron.right")
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                    .frame(width: 44, height: 44)
+                                    .background(Color.cardBackground(for: colorScheme))
+                                    .clipShape(Circle())
+                            }
+                            .disabled(calendar.isDate(selectedDate, inSameDayAs: today) || selectedDate > today)
+                        }
+                    }
+                    .padding()
+                    .background(Color.cardBackground(for: colorScheme))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    
+                    // Stats
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Today's Progress")
+                            .font(.headline)
+                            .foregroundColor(.secondary)
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Total Habits")
+                                    .font(.subheadline)
+                                Spacer()
+                                Text("\(habitsForSelectedDate.count)")
+                                    .font(.headline)
+                                    .foregroundColor(.accent)
+                            }
+                            
+                            HStack {
+                                Text("Completed")
+                                    .font(.subheadline)
+                                Spacer()
+                                Text("\(completedHabitsForSelectedDate.count)")
+                                    .font(.headline)
+                                    .foregroundColor(.green)
+                            }
+                            
+                            HStack {
+                                Text("Remaining")
+                                    .font(.subheadline)
+                                Spacer()
+                                Text("\(incompleteHabitsForSelectedDate.count)")
+                                    .font(.headline)
+                                    .foregroundColor(.orange)
+                            }
+                        }
+                    }
+                    .padding()
+                    .background(Color.cardBackground(for: colorScheme))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    
+                    Spacer()
+                }
+                .frame(width: min(300, geometry.size.width * 0.3))
+                .padding()
+                .background(Color.backgroundSecondary(for: colorScheme))
+                
+                // Main content - Habits list
+                List {
+                    // Weekly habits section (if any)
+                    if hasWeeklyHabits {
+                        Section {
+                            ForEach(activeHabits.filter { $0.frequency == .weekly && isScheduledThisWeek($0) }) { habit in
+                                WeeklyHabitRowView(habit: habit, today: selectedDate)
+                            }
+                        } header: {
+                            Text("This Week")
+                        }
+                    }
+                    
+                    // Incomplete habits for selected date
+                    if !incompleteHabitsForSelectedDate.isEmpty {
+                        Section {
+                            ForEach(incompleteHabitsForSelectedDate) { habit in
+                                HabitRowView(habit: habit, date: selectedDate)
+                            }
+                            .onDelete(perform: deleteHabits)
+                        } header: {
+                            Text(dateHeaderText)
+                        }
+                    }
+                    
+                    // Completed habits for selected date
+                    if !completedHabitsForSelectedDate.isEmpty {
+                        Section {
+                            ForEach(completedHabitsForSelectedDate) { habit in
+                                HabitRowView(habit: habit, date: selectedDate)
+                            }
+                            .onDelete(perform: deleteHabits)
+                        } header: {
+                            Text("Completed")
+                        }
+                    }
+                    
+                    // Other active habits
+                    let otherHabits = activeHabits.filter { !habitsForSelectedDate.contains($0) }
+                    if !otherHabits.isEmpty {
+                        Section {
+                            ForEach(otherHabits) { habit in
+                                HabitRowView(habit: habit, date: selectedDate)
+                            }
+                            .onDelete(perform: deleteHabits)
+                        } header: {
+                            Text("Other Habits")
+                        }
+                    }
+                }
+                .listRowSpacing(15)
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+                .background(Color.backgroundPrimary(for: colorScheme))
+                .navigationTitle("My Habits")
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button(action: { showingAddHabit = true }) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.title2)
+                        }
+                        .tint(Color.accent(for: colorScheme))
+                    }
+                    
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(action: { showPomodoroScreen = true }) {
+                            Image(systemName: "hourglass.circle")
+                                .font(.title2)
+                        }
+                        .tint(Color.accent(for: colorScheme))
+                    }
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showPomodoroScreen) {
+            PomodoroScreen()
+        }
+        .sheet(isPresented: $showingAddHabit) {
+            AddHabitView()
         }
     }
     
