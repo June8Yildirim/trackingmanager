@@ -19,12 +19,7 @@ extension ModelContainer {
             HabitTag.self,
             Mood.self,
             EmojiItem.self,
-            HabitTemplate.self,
-            UserProfile.self,
-            Team.self,
-            SharedHabitParticipant.self,
-            TeamInvitation.self,
-            SleepRecord.self,
+            HabitTemplate.self
         ])
 
         let configuration = ModelConfiguration(

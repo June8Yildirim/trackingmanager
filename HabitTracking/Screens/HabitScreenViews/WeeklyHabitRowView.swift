@@ -58,6 +58,7 @@ struct WeeklyHabitRowView: View {
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {
+                    Text("fsadfasdfs")
                     Text(habit.name)
                         .font(.headline)
                         .foregroundColor(Color.textPrimary(for: colorScheme))
@@ -170,4 +171,21 @@ struct WeeklyHabitRowView: View {
         habit.updateStreak()
         try? modelContext.save()
     }
+}
+
+#Preview{
+    let habit = Habit(
+        name: "Family Dinner",
+        habitDescription: "Family dinner without distractions",
+        category: .social,
+        frequency: .weekly,
+        type: .boolean,
+        targetValue: 1,
+        unit: nil,
+        colorHex: "#EF476F",
+        icon: "fork.knife",
+        startDate: Date().addingTimeInterval(-90 * 24 * 60 * 60)
+    )
+
+    WeeklyHabitRowView(habit: habit, today: Date.now)
 }

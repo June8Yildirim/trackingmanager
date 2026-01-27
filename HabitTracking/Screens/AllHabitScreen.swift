@@ -92,9 +92,7 @@ struct AllHabitScreen: View {
             .sheet(item: $selectedHabit) { habitEdit in
                 AddHabitView(habit: habitEdit)
             }
-            .sheet(item: $habitToShare) { habit in
-                ShareHabitView(habit: habit)
-            }
+           
         }
     }
     

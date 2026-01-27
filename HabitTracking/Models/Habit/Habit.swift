@@ -62,47 +62,7 @@ final class Habit {
       
       @Relationship(deleteRule: .cascade, inverse: \HabitActivation.habit)
       var activations: [HabitActivation]? = []
-      
-      @Relationship(deleteRule: .cascade, inverse: \SharedHabitParticipant.habit)
-      var participants: [SharedHabitParticipant]? = []
-    
-//    var id: UUID
-//    var name: String
-//    var habitDescription: String?
-//    var category: HabitCategory
-//    var frequency: HabitFrequency
-//    var status: HabitStatus
-//    var type: HabitType
-//    var entries:[Date]
-//
-//    // Target and measurement
-//    var targetValue: Int
-//    var unit: String?
-//    var isQuantifiable: Bool
-//
-//    // Scheduling
-//    var reminderTime: Date?
-//    var isReminderEnabled: Bool
-//    var customFrequencyDays: [WeekDay]?  // For custom frequency
-//    var monthlyDay: Int?  // For monthly habits (1-31)
-//
-//    // Visual customization
-//    var colorHex: String
-//    var icon: String
-//
-//    // Metadata
-//    var createdAt: Date
-//    var updatedAt: Date
-//    var startDate: Date
-//    var endDate: Date?
-//    var notes: String?
-//    var lastCompletedDate: Date?
-//
-//    // Statistics
-//    var currentStreak: Int
-//    var longestStreak: Int
-//    var totalCompletions: Int
-//    var totalAttempts: Int
+     
     
     init(
         name: String,

@@ -59,10 +59,6 @@ class DataSeeder {
             Mood.self,
             EmojiItem.self,
             HabitTemplate.self,
-            UserProfile.self,
-            Team.self,
-            SharedHabitParticipant.self,
-            TeamInvitation.self,
         ])
         
         let configuration = ModelConfiguration(
@@ -133,17 +129,8 @@ class DataSeeder {
             }
         }
         
-        // Generate sample teams and shared habits
-        let sampleTeams = [
-            Team(name: "Fitness Warriors", description: "Daily exercise and wellness", colorHex: "#FF6B6B", icon: "figure.run"),
-            Team(name: "Morning Routines", description: "Start your day right", colorHex: "#4ECDC4", icon: "sun.max.fill"),
-            Team(name: "Study Group", description: "Learning together", colorHex: "#45B7D1", icon: "book.fill")
-        ]
-        
-        for team in sampleTeams {
-            context.insert(team)
-        }
-        
+     
+         
         // Create shared habits for teams
         let sharedHabits = [
             Habit(
@@ -184,46 +171,7 @@ class DataSeeder {
             )
         ]
         
-        // Associate shared habits with teams and create participants
-        for (index, var sharedHabit) in sharedHabits.enumerated() {
-            let team = sampleTeams[index]
-            sharedHabit.isShared = true
-            sharedHabit.teamId = team.id
-            sharedHabit.sharedHabitId = UUID()
-            context.insert(sharedHabit)
-            
-            // Create sample participants for each shared habit
-            let participantNames = ["Alice", "Bob", "Charlie"]
-            for (participantIndex, participantName) in participantNames.enumerated() {
-                let participant = SharedHabitParticipant(
-                    userId: UUID(),
-                    userName: participantName,
-                    userEmail: "\(participantName.lowercased())@example.com",
-                    role: participantIndex == 0 ? .owner : .member,
-                    habit: sharedHabit,
-                    team: team
-                )
-                context.insert(participant)
-            }
-            
-            // Generate completions for shared habits
-            let daysToGenerate = min(14, Int(now.timeIntervalSince(sharedHabit.startDate) / (24 * 60 * 60)))
-            for dayOffset in 0..<daysToGenerate {
-                let date = calendar.date(byAdding: .day, value: -dayOffset, to: now)!
-                let dayStart = calendar.startOfDay(for: date)
-                
-                // 75% completion rate for shared habits
-                if Float.random(in: 0...1) < 0.75 {
-                    let completion = HabitCompletion(
-                        habit: sharedHabit,
-                        date: dayStart,
-                        value: sharedHabit.targetValue,
-                        status: .completed
-                    )
-                    context.insert(completion)
-                }
-            }
-        }
+        
         
         do {
             try context.save()
@@ -256,11 +204,7 @@ class DataSeeder {
             HabitTag.self,
             Mood.self,
             EmojiItem.self,
-            HabitTemplate.self,
-            UserProfile.self,
-            Team.self,
-            SharedHabitParticipant.self,
-            TeamInvitation.self,
+            HabitTemplate.self, 
         ]
         
         for type in types {

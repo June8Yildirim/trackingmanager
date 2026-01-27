@@ -145,15 +145,15 @@ struct PomodoroScreen: View {
                             .background(
                                 LinearGradient(
                                     gradient: Gradient(colors: [
-                                        isRunning ? Color.accent.opacity(0.7) : Color.green.opacity(0.7),
-                                        isRunning ? Color.accentColor.opacity(0.9) : Color.green.opacity(0.9)
+                                        isRunning ? Color.darkBackground.opacity(0.7) : Color.green.opacity(0.7),
+                                        isRunning ? Color.lightBackground.opacity(0.9) : Color.green.opacity(0.9)
                                     ]),
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
                             .clipShape(Circle())
-                            .shadow(color: (isRunning ? Color.red : Color.green).opacity(0.4), radius: 15, x: 0, y: 5)
+                            .shadow(color: (isRunning ? Color.black : Color.green).opacity(0.4), radius: 15, x: 0, y: 5)
                     }
                     .scaleEffect(isRunning ? 1.05 : 1.0)
                     .animation(.spring(response: 0.3), value: isRunning)

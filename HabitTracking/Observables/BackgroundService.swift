@@ -34,10 +34,7 @@ class BackgroundFetchService: ObservableObject {
         // 1. Update streak calculations for all habits
         await updateStreaks(context: context)
         
-        // 2. Check for expired invitations
-        await checkExpiredInvitations(context: context)
-        
-        // 3. Sync with CloudKit (handled automatically, but we can trigger a save)
+      // 3. Sync with CloudKit (handled automatically, but we can trigger a save)
         await syncData(context: context)
         
         print("✅ Background fetch completed")
@@ -88,36 +85,7 @@ class BackgroundFetchService: ObservableObject {
         }
     }
     
-    @MainActor
-    private func checkExpiredInvitations(context: ModelContext) async {
-        do {
-            let pendingStatus = InvitationStatus.pending
-            let descriptor = FetchDescriptor<TeamInvitation>(
-                predicate: #Predicate<TeamInvitation> { invitation in
-                    invitation.status == pendingStatus
-                }
-            )
-            let pendingInvitations = try context.fetch(descriptor)
-            
-            let now = Date()
-            var expiredCount = 0
-            
-            for invitation in pendingInvitations {
-                if let expiresAt = invitation.expiresAt, now > expiresAt {
-                    invitation.status = .expired
-                    expiredCount += 1
-                }
-            }
-            
-            if expiredCount > 0 {
-                try context.save()
-                print("✅ Marked \(expiredCount) invitations as expired")
-            }
-        } catch {
-            print("❌ Error checking expired invitations: \(error)")
-        }
-    }
-    
+   
     @MainActor
     private func syncData(context: ModelContext) async {
         // CloudKit sync is handled automatically by SwiftData,
