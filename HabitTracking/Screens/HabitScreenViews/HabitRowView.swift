@@ -34,7 +34,26 @@ struct HabitRowView: View {
     private var isDuration: Bool {
         habit.type == .duration
     }
- 
+
+    /// Gets the completion record for the selected date
+    private var completionForDate: HabitCompletion? {
+        let calendar = Calendar.current
+        return (habit.completions ?? []).first { completion in
+            calendar.isDate(completion.date, inSameDayAs: date)
+        }
+    }
+
+    /// Gets the current progress value for the habit on the selected date
+    /// - For duration habits: uses completedTime (minutes tracked)
+    /// - For other habits: uses the completion's value field
+    private var currentProgressValue: Int {
+        if isDuration {
+            return habit.completedTime ?? 0
+        } else {
+            return completionForDate?.value ?? 0
+        }
+    }
+
     var body: some View {
         HStack(spacing: 16) {
             // Icon and color
@@ -66,12 +85,8 @@ struct HabitRowView: View {
                             heatmap
                         }
                     }
-                    }
-             
-                
-            
-
-         
+                }
+     
             Spacer()
             if isVisible{
                 if !isDuration {
@@ -143,22 +158,49 @@ struct HabitRowView: View {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: date)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-        
-        if isCompleted {
-            // Remove completion for the selected date
-            habit.completions?.removeAll { completion in
-                completion.status == .completed &&
-                completion.date >= dayStart &&
-                completion.date < dayEnd
+
+        // For boolean habits, toggle completion on/off
+        if habit.type == .boolean {
+            if isCompleted {
+                habit.completions?.removeAll { completion in
+                    completion.date >= dayStart && completion.date < dayEnd
+                }
+                habit.totalCompletions = max(0, habit.totalCompletions - 1)
+                habit.totalAttempts = max(0, habit.totalAttempts - 1)
+                habit.updateStreak()
+            } else {
+                habit.completeToday(date: date)
             }
-            habit.totalCompletions = max(0, habit.totalCompletions - 1)
-            habit.totalAttempts = max(0, habit.totalAttempts - 1)
-            habit.updateStreak()
+        } else if habit.type == .duration {
+            // For duration habits, mark as completed when target time is reached
+            if !isCompleted {
+                habit.completeToday(date: date)
+            }
         } else {
-            // Add completion for the selected date
-            habit.completeToday(date: date)
+            // For quantifiable habits (glasses, steps, pages, etc.), increment by 1
+            if let existingCompletion = completionForDate {
+                // Increment existing completion value
+                let newValue = existingCompletion.value + 1
+                existingCompletion.value = newValue
+
+                // Update status based on whether target is reached
+                if newValue >= habit.targetValue {
+                    existingCompletion.status = .completed
+                    if existingCompletion.value - 1 < habit.targetValue {
+                        // Just reached target, increment stats
+                        habit.totalCompletions += 1
+                        habit.lastCompletedDate = date
+                        habit.updateStreak()
+                    }
+                } else {
+                    existingCompletion.status = .partial
+                }
+            } else {
+                // Create new completion with value = 1
+                habit.completeToday(value: 1, date: date)
+            }
         }
-        
+
         try? modelContext.save()
     }
     private func snToMin(time: Int) -> String {
@@ -193,14 +235,23 @@ struct HabitRowView: View {
     
     private var progressText: some View {
         Group {
-            if habit.type != .boolean, let _ = habit.unit {
-                Text(
-                    "\(snToMin(time: habit.targetValue * 60)) - " +
-                    "\(snToMin(time: habit.completedTime ?? 0))"
-                )
-                .font(.callout)
-                .foregroundColor(Color.textSecondary(for: colorScheme))
-                .frame(width: 120, alignment: .leading)
+            if habit.type != .boolean, let unit = habit.unit {
+                if isDuration {
+                    // Duration habits: show time in min:sec format
+                    Text(
+                        "\(snToMin(time: currentProgressValue * 60)) / " +
+                        "\(snToMin(time: habit.targetValue * 60))"
+                    )
+                    .font(.callout)
+                    .foregroundColor(Color.textSecondary(for: colorScheme))
+                    .frame(width: 120, alignment: .leading)
+                } else {
+                    // Non-duration habits (steps, pages, glasses, etc.): show value/target unit
+                    Text("\(currentProgressValue)/\(habit.targetValue) \(unit)")
+                        .font(.callout)
+                        .foregroundColor(Color.textSecondary(for: colorScheme))
+                        .frame(minWidth: 120, alignment: .leading)
+                }
             }
         }
     }
