@@ -47,9 +47,9 @@ struct WeekDayView: View {
                 .foregroundColor(Color.textSecondary(for: colorScheme))
             
             ZStack {
-                Circle()
+                RoundedRectangle(cornerRadius: 12)
                     .fill(fillColor)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 20)
                 
                 if isCompleted {
                     Image(systemName: "checkmark")

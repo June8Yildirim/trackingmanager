@@ -14,6 +14,11 @@ class DataSeeder {
     
     // MARK: - For Running App
     
+    /// New users pick their own habits in onboarding, so they never get the sample data.
+    func skipSampleData() {
+        UserDefaults.standard.set(true, forKey: sampleDataKey)
+    }
+
     func loadSampleDataIfNeeded(context: ModelContext) {
       //  #if DEBUG || targetEnvironment(simulator)
         let defaults = UserDefaults.standard
@@ -90,7 +95,7 @@ class DataSeeder {
         // Generate sample habits
         let sampleHabits = Habit.sampleHabits
         
-        for var habit in sampleHabits {
+        for habit in sampleHabits {
             habit.status = .active
             context.insert(habit)
             
@@ -129,47 +134,7 @@ class DataSeeder {
             }
         }
         
-     
-         
-        // Create shared habits for teams
-        let sharedHabits = [
-            Habit(
-                name: "Daily Workout",
-                habitDescription: "Team fitness challenge - 30 minutes daily",
-                category: .fitness,
-                frequency: .daily,
-                type: .boolean,
-                targetValue: 1,
-                unit: nil,
-                colorHex: "#FF6B6B",
-                icon: "figure.strengthtraining.traditional",
-                startDate: calendar.date(byAdding: .day, value: -14, to: now)!
-            ),
-            Habit(
-                name: "Morning Meditation",
-                habitDescription: "Team mindfulness practice",
-                category: .mindfulness,
-                frequency: .daily,
-                type: .boolean,
-                targetValue: 1,
-                unit: nil,
-                colorHex: "#4ECDC4",
-                icon: "leaf.fill",
-                startDate: calendar.date(byAdding: .day, value: -10, to: now)!
-            ),
-            Habit(
-                name: "Study Session",
-                habitDescription: "Group learning hours",
-                category: .learning,
-                frequency: .daily,
-                type: .periodic,
-                targetValue: 2,
-                unit: "hours",
-                colorHex: "#45B7D1",
-                icon: "book.fill",
-                startDate: calendar.date(byAdding: .day, value: -7, to: now)!
-            )
-        ]
+
         
         
         

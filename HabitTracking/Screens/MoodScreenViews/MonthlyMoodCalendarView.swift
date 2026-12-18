@@ -20,7 +20,8 @@ struct MonthlyMoodCalendarView: View {
 
     private let calendar = Calendar.current
     var body: some View {
-        VStack {
+        // One rhythm: 12pt between month, selected day, stats and grid
+        VStack(spacing: 12) {
             // Month Navigation
             HStack {
                 Button(action: { currentMonth = currentMonth.previousMonth() })
@@ -39,25 +40,28 @@ struct MonthlyMoodCalendarView: View {
                         .font(.title2)
                 }
             }
-            .padding()
+            .padding(.horizontal)
 
             // Selected Date Header with Mood Info
-            VStack {
+            VStack(spacing: 6) {
                 Text(selectedDate.formatted(date: .complete, time: .omitted))
                     .font(.headline)
 
                 if let mood = getMood(for: selectedDate) {
-                    HStack {
-                        Text(mood.moodType.emoji)
+                    HStack(spacing: 8) {
+                        Text(mood.displayEmoji)
                             .font(.title2)
-                        Text(mood.moodType.rawValue.capitalized)
-                            .font(.subheadline)
-                            .foregroundColor(mood.moodType.color)
+                        Text(mood.displayName)
+                            .font(.subheadline.weight(.medium))
+                        Label(mood.moodType.weatherName, systemImage: mood.moodType.weatherSymbol)
+                            .font(.caption.weight(.medium))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(mood.displayColor.opacity(0.2), in: Capsule())
                     }
-                    .padding(.top, 4)
                 }
             }
-            .padding(.top)
+            .animation(.snappy(duration: 0.25), value: selectedDate)
         
             // Month Stats
             let stats = getMonthlyMoodStats(month: currentMonth)
@@ -65,10 +69,10 @@ struct MonthlyMoodCalendarView: View {
                 StatView(
                     count: stats.positive,
                     label: "Positive",
-                    color: .green
+                    color: MoodInk.color(forScore: 4)
                 )
-                StatView(count: stats.neutral, label: "Neutral", color: .blue)
-                StatView(count: stats.negative, label: "Negative", color: .red)
+                StatView(count: stats.neutral, label: "Neutral", color: MoodInk.color(forScore: 3))
+                StatView(count: stats.negative, label: "Negative", color: MoodInk.color(forScore: 2))
                 StatView(count: stats.total, label: "Total", color: .gray)
             }
             .padding(.horizontal)
@@ -80,8 +84,8 @@ struct MonthlyMoodCalendarView: View {
                 spacing: 8
             ) {
                 // Weekday headers
-                ForEach(["S", "M", "T", "W", "T", "F", "S"], id: \.self) {
-                    day in
+                // Indexed: "T" and "S" repeat, and duplicate IDs made two of them disappear
+                ForEach(Array(["S", "M", "T", "W", "T", "F", "S"].enumerated()), id: \.offset) { _, day in
                     Text(day)
                         .font(.caption)
                         .fontWeight(.bold)
@@ -95,6 +99,14 @@ struct MonthlyMoodCalendarView: View {
                 }
             }
             .padding()
+
+            // Why: the selected day's note and what the day was about, under the calendar
+            if let mood = getMood(for: selectedDate) {
+                MoodReasonCard(mood: mood)
+                    .padding(.horizontal)
+                    .transition(.opacity)
+                    .id(mood.id) // fade between days instead of morphing one note into another
+            }
 
             // Streak Info
             let streaks = getMoodStreaks()
@@ -186,7 +198,7 @@ struct MonthlyMoodCalendarView: View {
         for dayOffset in 0..<totalDays {
             if let currentDate = calendar.date(byAdding: .day, value: dayOffset, to: calendarStart) {
                 let mood = getMood(for: currentDate)
-                calendarDays.append(DailyMoodCalendar(date: currentDate, moodType: mood?.moodType, calendar: calendar))
+                calendarDays.append(DailyMoodCalendar(date: currentDate, mood: mood, calendar: calendar))
             }
         }
         
@@ -257,4 +269,98 @@ struct MonthlyMoodCalendarView: View {
         }
     }
 
+}
+
+// MARK: - Mood reason
+
+/// The reason behind a day's mood: its note, set like a journal entry, and its tags.
+private struct MoodReasonCard: View {
+    let mood: Mood
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var note: String? {
+        let text = (mood.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let note {
+                Text("\u{201C}\(note)\u{201D}")
+                    .font(.system(.body, design: .serif))
+                    .foregroundColor(Color.textPrimary(for: colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+
+            if !mood.tags.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("What the day was about")
+                        .font(.caption)
+                        .foregroundColor(Color.textSecondary(for: colorScheme))
+                    FlowTags(tags: mood.tags, tint: mood.displayColor)
+                }
+            }
+
+            if note == nil && mood.tags.isEmpty {
+                Label("No note for this day. Tap the day to add one.", systemImage: "square.and.pencil")
+                    .font(.footnote)
+                    .foregroundColor(Color.textSecondary(for: colorScheme))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .identityCard(tint: mood.displayColor)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tag chips that wrap onto new lines.
+private struct FlowTags: View {
+    let tags: [MoodTag]
+    let tint: Color
+
+    var body: some View {
+        WrapLayout(spacing: 6) {
+            ForEach(tags) { tag in
+                Label(tag.name, systemImage: tag.icon)
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(tint.opacity(0.18), in: Capsule())
+            }
+        }
+    }
+}
+
+/// A simple left-to-right layout that wraps to the next line when a row is full.
+private struct WrapLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth {
+                x = 0; y += rowHeight + spacing; rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(widest, maxWidth), height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                x = bounds.minX; y += rowHeight + spacing; rowHeight = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
 }

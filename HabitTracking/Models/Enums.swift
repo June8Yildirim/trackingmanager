@@ -57,8 +57,38 @@ struct IconAssets {
         HabitIcon(id: 4, name: "Energy", icon: "bolt.fill"),
         HabitIcon(id: 5, name: "Streak", icon: "flame.fill"),
         HabitIcon(id: 6, name: "Hydration", icon: "drop.fill"),
-        HabitIcon(id: 7, name: "Fitness", icon: "figure.run"),
-        HabitIcon(id: 8, name: "Reading", icon: "book.fill")
+        HabitIcon(id: 7, name: "Run", icon: "figure.run"),
+        HabitIcon(id: 8, name: "Reading", icon: "book.fill"),
+        HabitIcon(id: 9, name: "Walk", icon: "figure.walk"),
+        HabitIcon(id: 10, name: "Stretch", icon: "figure.flexibility"),
+        HabitIcon(id: 11, name: "Strength", icon: "dumbbell.fill"),
+        HabitIcon(id: 12, name: "Cycling", icon: "figure.outdoor.cycle"),
+        HabitIcon(id: 13, name: "Swim", icon: "figure.pool.swim"),
+        HabitIcon(id: 14, name: "Yoga", icon: "figure.mind.and.body"),
+        HabitIcon(id: 15, name: "Sleep", icon: "bed.double.fill"),
+        HabitIcon(id: 16, name: "Meditate", icon: "leaf.fill"),
+        HabitIcon(id: 17, name: "Breathe", icon: "wind"),
+        HabitIcon(id: 18, name: "Journal", icon: "pencil.and.scribble"),
+        HabitIcon(id: 19, name: "Gratitude", icon: "hands.sparkles.fill"),
+        HabitIcon(id: 20, name: "Vegetables", icon: "carrot.fill"),
+        HabitIcon(id: 21, name: "Healthy food", icon: "fork.knife"),
+        HabitIcon(id: 22, name: "Vitamins", icon: "pills.fill"),
+        HabitIcon(id: 23, name: "Teeth", icon: "mouth.fill"),
+        HabitIcon(id: 24, name: "No sugar", icon: "birthday.cake.fill"),
+        HabitIcon(id: 25, name: "Deep work", icon: "brain.head.profile"),
+        HabitIcon(id: 26, name: "Plan", icon: "checklist"),
+        HabitIcon(id: 27, name: "Language", icon: "character.bubble.fill"),
+        HabitIcon(id: 28, name: "Study", icon: "graduationcap.fill"),
+        HabitIcon(id: 29, name: "Music", icon: "music.note"),
+        HabitIcon(id: 30, name: "Create", icon: "paintbrush.pointed.fill"),
+        HabitIcon(id: 31, name: "Photo", icon: "camera.fill"),
+        HabitIcon(id: 32, name: "Call", icon: "phone.fill"),
+        HabitIcon(id: 33, name: "Friends", icon: "person.2.fill"),
+        HabitIcon(id: 34, name: "Family", icon: "house.fill"),
+        HabitIcon(id: 35, name: "Money", icon: "dollarsign.circle.fill"),
+        HabitIcon(id: 36, name: "Screen time", icon: "iphone.slash"),
+        HabitIcon(id: 37, name: "Sun", icon: "sun.max.fill"),
+        HabitIcon(id: 38, name: "Clean", icon: "sparkles")
     ]
 
 }
@@ -69,16 +99,7 @@ struct HabitColor: Codable, Identifiable {
 }
 
 struct ColorAssets {
-    static let colors: [HabitColor] = [
-        HabitColor(id: "blue", hex: "#007AFF"),
-        HabitColor(id: "red", hex: "#FF3B30"),
-        HabitColor(id: "green", hex: "#34C759"),
-        HabitColor(id: "orange", hex: "#FF9500"),
-        HabitColor(id: "indigo", hex: "#5856D6"),
-        HabitColor(id: "pink", hex: "#FF2D55"),
-        HabitColor(id: "cyan", hex: "#5AC8FA"),
-        HabitColor(id: "purple", hex: "#AF52DE")
-    ]
+    static let colors: [HabitColor] = Ink.allCases.map { HabitColor(id: $0.rawValue, hex: $0.hex) }
 }
 
 enum MoodType: String, CaseIterable, Codable, Identifiable {
@@ -158,17 +179,51 @@ enum MoodType: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Mood color on one warm-to-cool scale (sunshine → leaf → mist → dusk → rain).
     var color: Color {
+        MoodInk.color(forScore: Double(score))
+    }
+
+    /// The mood as weather, so a day has a name and an icon as well as a color.
+    var weather: MoodWeather { MoodWeather(score: Double(score)) }
+    var weatherName: String { MoodInk.weatherName(forScore: Double(score)) }
+    var weatherSymbol: String { MoodInk.weatherSymbol(forScore: Double(score)) }
+
+    /// Mood score on a 1 (very low) … 5 (very high) scale, used by reports and charts.
+    var score: Int {
         switch self {
-        case .ecstatic, .happy, .excited: return .yellow
-        case .content, .peaceful, .relaxed: return .green
-        case .neutral, .productive, .creative: return .blue
-        case .tired, .sick: return .purple
-        case .anxious, .stressed, .overwhelmed: return .orange
-        case .sad, .lonely: return .gray
-        case .angry: return .red
-        case .grateful, .loved, .proud: return .pink
-        case .motivated: return .red
+        case .ecstatic, .excited, .loved, .proud:
+            return 5
+        case .happy, .grateful, .motivated, .productive, .creative, .peaceful, .content, .relaxed:
+            return 4
+        case .neutral:
+            return 3
+        case .tired, .sick, .anxious, .stressed, .lonely:
+            return 2
+        case .sad, .angry, .overwhelmed:
+            return 1
+        }
+    }
+
+    /// Emoji representing a (possibly averaged) score on the 1…5 scale.
+    static func emoji(forScore score: Double) -> String {
+        switch score {
+        case 4.5...: return "😄"
+        case 3.5..<4.5: return "😊"
+        case 2.5..<3.5: return "😐"
+        case 1.5..<2.5: return "😔"
+        default: return "😢"
+        }
+    }
+
+    /// Label for a (possibly averaged) score on the 1…5 scale.
+    static func label(forScore score: Double) -> String {
+        switch score {
+        case 4.5...: return "Very Good"
+        case 3.5..<4.5: return "Good"
+        case 2.5..<3.5: return "Okay"
+        case 1.5..<2.5: return "Low"
+        default: return "Very Low"
         }
     }
 
@@ -182,6 +237,57 @@ enum MoodType: String, CaseIterable, Codable, Identifiable {
         case .tired, .anxious, .sad, .angry, .sick, .stressed, .overwhelmed,
             .lonely:
             return .negative
+        }
+    }
+}
+
+enum MoodCategory: String {
+    case positive = "Positive"
+    case neutral = "Neutral"
+    case negative = "Negative"
+}
+
+/// What a day was about, picked when logging a mood. Feeds the "What shapes your mood" report.
+enum MoodTag: String, CaseIterable, Codable, Identifiable {
+    case sleep, work, school, family, friends, partner, exercise, health, food, rest, hobbies, outdoors, money, travel
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .sleep: return "Sleep"
+        case .work: return "Work"
+        case .school: return "School"
+        case .family: return "Family"
+        case .friends: return "Friends"
+        case .partner: return "Partner"
+        case .exercise: return "Exercise"
+        case .health: return "Health"
+        case .food: return "Food"
+        case .rest: return "Rest"
+        case .hobbies: return "Hobbies"
+        case .outdoors: return "Outdoors"
+        case .money: return "Money"
+        case .travel: return "Travel"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .sleep: return "bed.double.fill"
+        case .work: return "briefcase.fill"
+        case .school: return "graduationcap.fill"
+        case .family: return "house.fill"
+        case .friends: return "person.2.fill"
+        case .partner: return "heart.fill"
+        case .exercise: return "figure.run"
+        case .health: return "cross.case.fill"
+        case .food: return "fork.knife"
+        case .rest: return "sofa.fill"
+        case .hobbies: return "paintpalette.fill"
+        case .outdoors: return "leaf.fill"
+        case .money: return "creditcard.fill"
+        case .travel: return "airplane"
         }
     }
 }

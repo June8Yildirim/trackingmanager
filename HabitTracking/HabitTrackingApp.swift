@@ -8,35 +8,100 @@
 import SwiftUI
 import SwiftData
 import BackgroundTasks
+import WidgetKit
+import AppIntents
 
 
 @main
 struct HabitTrackingApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var backgroundService = BackgroundFetchService()
     let container: ModelContainer
+    @AppStorage(OnboardingView.completedKey) private var hasCompletedOnboarding = false
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
     
-    private let backgroundTaskIdentifier = "ca.yildirim.HabitTracking.refresh"
+    private static let backgroundTaskIdentifier = "ca.yildirim.HabitTracking.refresh"
     
     init() {
-        container = ModelContainer.habitTrackerContainer
+        container = ModelContainer.shared
+        // Xcode previews run this init too; background tasks and notifications aren't available there.
+        guard !SharedStore.isRunningForPreviews else { return }
         setupBackgroundFetch()
+        NotificationManager.shared.setup(modelContainer: container)
+        // Lock Screen / Control Center focus buttons run in the app, even when it's launched for them
+        FocusSession.shared.installControlHandler()
        
     }
     
     var body: some Scene {
         WindowGroup {
             MainTabView()
+                .preferredColorScheme(appearance.colorScheme)
+                .fullScreenCover(isPresented: .init(get: { !hasCompletedOnboarding && !SharedStore.isRunningForPreviews },
+                                                    set: { if !$0 { hasCompletedOnboarding = true } })) {
+                    OnboardingView()
+                        .preferredColorScheme(appearance.colorScheme)
+                }
                 .onAppear {
-                    backgroundService.setup(modelContainer: container)
+                    BackgroundFetchService.shared.setup(modelContainer: container)
 //                    #if DEBUG || targetEnvironment(simulator) || DEVELOPMENT
                         let context = ModelContext(container)
+                        // Anyone who already has habits (an update, or a restored device) skips onboarding.
+                        // Brand-new users get onboarding instead of the sample habits.
+                        #if DEBUG
+                        // Debug builds: `-showOnboarding YES` shows the tour even when habits exist
+                        let forceOnboarding = UserDefaults.standard.bool(forKey: "showOnboarding")
+                        if forceOnboarding { hasCompletedOnboarding = false }
+                        #else
+                        let forceOnboarding = false
+                        #endif
+                        if !hasCompletedOnboarding && !forceOnboarding {
+                            let habitCount = (try? context.fetchCount(FetchDescriptor<Habit>())) ?? 0
+                            if habitCount > 0 {
+                                hasCompletedOnboarding = true
+                            } else {
+                                DataSeeder.shared.skipSampleData()
+                            }
+                        }
                         DataSeeder.shared.loadSampleDataIfNeeded(context: context)
+                    #if DEBUG
+                    // Debug builds: `-debugLogMood happy` logs today's mood at launch (for trying mood colors)
+                    if let raw = UserDefaults.standard.string(forKey: "debugLogMood"),
+                       let moodType = MoodType(rawValue: raw) {
+                        let start = Calendar.current.startOfDay(for: Date())
+                        let existing = (try? context.fetch(FetchDescriptor<Mood>()))?
+                            .first { Calendar.current.isDate($0.moodDate, inSameDayAs: start) }
+                        let note = UserDefaults.standard.string(forKey: "debugMoodNote")
+                        let mood = existing ?? Mood(date: start, moodType: moodType, note: nil)
+                        if existing == nil { context.insert(mood) }
+                        mood.moodType = moodType
+                        if let note { mood.note = note; mood.tags = [.work, .sleep] }
+                        mood.updatedAt = Date()
+                        try? context.save()
+                    }
+                    #endif
 //                    #endif
+                }
+                .onOpenURL { url in
+                    AppRouter.shared.handle(url: url)
                 }
                 .onChange(of: scenePhase) { oldPhase, newPhase in
                     if newPhase == .background {
-                        scheduleBackgroundFetch()
+                        Self.scheduleBackgroundFetch()
+                        // Push today's changes out to widgets and skip reminders for habits already done
+                        WidgetCenter.shared.reloadAllTimelines()
+                        // Let Siri learn new or renamed habits ("Log <habit> in Habitizer")
+                        HabitShortcuts.updateAppShortcutParameters()
+                        Task { await NotificationManager.shared.refreshAll() }
+                    } else if newPhase == .active {
+                        // Log a focus session that finished while the app was away
+                        FocusSession.shared.completeIfDue()
+                        Task {
+                            // Reset broken streaks (or keep frozen ones) as soon as the app opens
+                            await BackgroundFetchService.shared.performBackgroundFetch()
+                            await NotificationManager.shared.refreshAll()
+                            // Check for updates when app becomes active
+                            await AppVersionChecker.shared.checkForUpdates()
+                        }
                     }
                 }
         }
@@ -45,15 +110,19 @@ struct HabitTrackingApp: App {
     
     private func setupBackgroundFetch() {
         BGTaskScheduler.shared.register(
-            forTaskWithIdentifier: backgroundTaskIdentifier,
+            forTaskWithIdentifier: Self.backgroundTaskIdentifier,
             using: nil
         ) { task in
-            self.handleBackgroundFetch(task: task as! BGAppRefreshTask)
+            guard let refreshTask = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            Self.handleBackgroundFetch(task: refreshTask)
         }
         print("✅ Background fetch handler registered")
     }
     
-    private func scheduleBackgroundFetch() {
+    private static func scheduleBackgroundFetch() {
         let request = BGAppRefreshTaskRequest(identifier: backgroundTaskIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60) // 15 minutes minimum
         
@@ -65,18 +134,33 @@ struct HabitTrackingApp: App {
         }
     }
     
-    private func handleBackgroundFetch(task: BGAppRefreshTask) {
+    private static func handleBackgroundFetch(task: BGAppRefreshTask) {
         scheduleBackgroundFetch() // Schedule next fetch
         
+        let work = Task { @MainActor in
+            await BackgroundFetchService.shared.performBackgroundFetch()
+            // Keep the next days of reminders topped up even if the app isn't opened
+            await NotificationManager.shared.refreshAll()
+            WidgetCenter.shared.reloadAllTimelines()
+            // Report exactly once: the expiration handler reports when cancelled
+            if !Task.isCancelled {
+                task.setTaskCompleted(success: true)
+            }
+        }
+
         task.expirationHandler = {
             print("⏰ Background task expired")
+            work.cancel()
             task.setTaskCompleted(success: false)
         }
-        
-        // Perform your background work
-        Task { @MainActor in
-            await backgroundService.performBackgroundFetch()
-            task.setTaskCompleted(success: true)
-        }
     }
+}
+
+#Preview("Main Tab View") {
+    let container = ModelContainer.habitTrackerContainer
+    let context = ModelContext(container)
+    DataSeeder.shared.loadSampleDataIfNeeded(context: context)
+    
+    return MainTabView()
+        .modelContainer(container)
 }

@@ -10,32 +10,15 @@ import SwiftUI
 struct RepositoryChartCard<Content: View>: View {
     let title: String
     let icon: String
+    var tint: Color = Ink.slate.color
     let colorScheme: ColorScheme
     @ViewBuilder let content: Content
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Image(systemName: icon)
-                    .foregroundColor(Color.blue)
-                    .font(.title3)
-                Text(title)
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                Spacer()
-            }
-            
+            CardTitle(title: title, icon: icon, tint: tint)
             content
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.backgroundPrimary(for: colorScheme))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.backgroundTertiaryColor(for: colorScheme), lineWidth: 1)
-        )
-        .shadow(color: Color.shadow(for: colorScheme), radius: 8, x: 0, y: 2)
+        .identityCard(tint: tint)
     }
 }

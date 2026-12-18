@@ -23,6 +23,8 @@ struct MoodScreen: View {
     @State private var selectedMood: MoodType?
     @State private var noteText: String = ""
     @State private var showingNoteInput = false
+    @State private var showingReminderSettings = false
+    private var router = AppRouter.shared
     
     private var isIPad: Bool {
         horizontalSizeClass == .regular
@@ -36,21 +38,40 @@ struct MoodScreen: View {
                 iPhoneLayout
             }
         }
+        .sheet(isPresented: $showingReminderSettings) {
+            SettingsScreen(startAt: .reminders)
+        }
+        .onAppear {
+            openMoodEntryIfRequested()
+        }
+        .onChange(of: router.isMoodEntryRequested) {
+            openMoodEntryIfRequested()
+        }
     }
     
     private var iPhoneLayout: some View {
         ZStack {
             Color.backgroundPrimary(for: colorScheme).ignoresSafeArea()
             ScrollView {
-                VStack {
+                VStack(spacing: 8) {
                     Text("How are you feeling today?")
-                        .font(.title2)
-                        .padding()
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal)
                     MonthlyMoodCalendarView(moods: moods, selectedDate: $selectedDate)
                 }
             }
             .navigationTitle("Daily Mood")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        showingReminderSettings = true
+                    } label: {
+                        Image(systemName: "bell")
+                    }
+                    .accessibilityLabel("Reminders")
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: {
                         selectedDate = Date()
@@ -131,9 +152,7 @@ struct MoodScreen: View {
                                 Spacer()
                             }
                         }
-                        .padding()
-                        .background(Color.cardBackground(for: colorScheme))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .identityCard(tint: mood.color)
                         .padding(.horizontal)
                     }
                     
@@ -168,11 +187,40 @@ struct MoodScreen: View {
                             .padding()
                     }
                 }
+                .frame(maxWidth: .infinity)
                 .background(Color.backgroundPrimary(for: colorScheme))
                 .navigationTitle("Mood Tracking")
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button {
+                            showingReminderSettings = true
+                        } label: {
+                            Image(systemName: "bell")
+                        }
+                        .accessibilityLabel("Reminders")
+                    }
+                }
             }
+            .background(Color.backgroundPrimary(for: colorScheme))
+        }
+        .background(Color.backgroundPrimary(for: colorScheme))
+        .sheet(isPresented: $isAddMoodVisible) {
+            MoodSelectionSheet(
+                selectedDate: selectedDate,
+                selectedMood: $selectedMood,
+                noteText: $noteText
+            )
         }
     }
+    /// Opens today's mood entry when asked to from a notification or widget.
+    private func openMoodEntryIfRequested() {
+        guard router.isMoodEntryRequested else { return }
+        router.isMoodEntryRequested = false
+        selectedDate = Date()
+        loadSelectedDateMood()
+        isAddMoodVisible = true
+    }
+
     private func loadSelectedDateMood() {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: selectedDate)
@@ -191,10 +239,3 @@ struct MoodScreen: View {
     }
 
 }
-
-enum MoodCategory: String {
-    case positive = "Positive"
-    case neutral = "Neutral"
-    case negative = "Negative"
-}
-

@@ -24,6 +24,14 @@ struct AddHabitView: View {
     @State private var unit:String
     @State private var selectedColor:String
     @State private var icon:String
+    @State private var isReminderEnabled: Bool
+    @State private var reminderTime: Date
+    @State private var isPermissionDenied = false
+    
+    /// 9:00 AM today, the default reminder time.
+    private static var defaultReminderTime: Date {
+        Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
+    }
     
     init(habit: Habit? = nil) {
         self.habit = habit
@@ -37,8 +45,10 @@ struct AddHabitView: View {
             _selectedType = State(initialValue: habit.type)
             _targetValue = State(initialValue: habit.targetValue)
             _unit = State(initialValue: habit.unit ?? "")
-            _selectedColor = State(initialValue: habit.colorHex)
+            _selectedColor = State(initialValue: Ink.nearest(toHex: habit.colorHex).hex)
             _icon = State(initialValue: habit.icon)
+            _isReminderEnabled = State(initialValue: habit.isReminderEnabled)
+            _reminderTime = State(initialValue: habit.reminderTime ?? Self.defaultReminderTime)
         } else {
             // Default values for a new habit are already defined in the property declarations,
             // but we ensure the underlying State is initialized.
@@ -49,8 +59,10 @@ struct AddHabitView: View {
             _selectedType = State(initialValue: .boolean)
             _targetValue = State(initialValue: 1)
             _unit = State(initialValue: "")
-            _selectedColor = State(initialValue: "#007AFF")
+            _selectedColor = State(initialValue: Ink.sky.hex)
             _icon = State(initialValue: "checkmark.circle.fill")
+            _isReminderEnabled = State(initialValue: false)
+            _reminderTime = State(initialValue: Self.defaultReminderTime)
         }
     }
     
@@ -61,6 +73,9 @@ struct AddHabitView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if habit == nil {
+                    templatesSection
+                }
                 Section("Basic Info") {
                     TextField("Habit Name", text: $name)
                     TextField("Description (Optional)", text: $description)
@@ -103,31 +118,67 @@ struct AddHabitView: View {
                     }
                 }
                 
-                Section("Appearance") {
-                    Picker("Color", selection: $selectedColor) {
-                        ForEach(ColorAssets.colors) { habitColor in
-                            HStack {
-                                Circle()
-                                    .fill(Color(hex: habitColor.hex))
-                                    .frame(width: 20, height: 20)
-                                Text(habitColor.id)
+                Section {
+                    Toggle("Remind me", isOn: $isReminderEnabled)
+                    if isReminderEnabled {
+                        DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                    }
+                    if isPermissionDenied {
+                        Button("Turn On Notifications in Settings") {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                UIApplication.shared.open(url)
                             }
-                            .tag(habitColor.id)
                         }
                     }
-                    
-                    Picker("Icon", selection: $icon) {
-                        ForEach(IconAssets.icons) {asset in
-                            HStack {
-                                Image(systemName: asset.icon)
-                                Text(asset.name)
-                            }
-                            .tag(asset.name)
-                        }
+                } header: {
+                    Text("Reminder")
+                } footer: {
+                    if isReminderEnabled {
+                        Text("You won't be reminded on days you've already done it.")
                     }
                 }
+                .onChange(of: isReminderEnabled) { _, enabled in
+                    guard enabled else { isPermissionDenied = false; return }
+                    Task {
+                        isPermissionDenied = !(await NotificationManager.shared.requestAuthorization())
+                    }
+                }
+                
+                Section("Appearance") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Ink")
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7), spacing: 12) {
+                            ForEach(Ink.allCases) { ink in
+                                let isSelected = selectedColor == ink.hex
+                                Button {
+                                    selectedColor = ink.hex
+                                } label: {
+                                    Circle()
+                                        .fill(ink.color)
+                                        .frame(width: 32, height: 32)
+                                        .overlay {
+                                            if isSelected {
+                                                Image(systemName: "checkmark")
+                                                    .font(.footnote.weight(.bold))
+                                                    .foregroundStyle(.white)
+                                            }
+                                        }
+                                        .padding(3)
+                                        .overlay(Circle().strokeBorder(isSelected ? ink.color : .clear, lineWidth: 2))
+                                }
+                                .buttonStyle(PressScaleButtonStyle())
+                                .accessibilityLabel(ink.name)
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .sensoryFeedback(.selection, trigger: selectedColor)
+                    
+                    iconGrid
+                }
             }
-            .navigationTitle("New Habit")
+            .navigationTitle(habit == nil ? "New Habit" : "Edit Habit")
             .navigationBarTitleDisplayMode(.inline)
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -148,6 +199,107 @@ struct AddHabitView: View {
         }
     }
     
+    // MARK: Templates
+
+    @State private var appliedTemplate: String?
+
+    private var templatesSection: some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(StarterHabit.all) { template in
+                        let isApplied = appliedTemplate == template.id
+                        Button {
+                            apply(template)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Image(systemName: template.icon)
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 36, height: 36)
+                                    .background(Ink.nearest(toHex: template.colorHex).color.gradient,
+                                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                Text(template.name)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(2, reservesSpace: true)
+                                    .multilineTextAlignment(.leading)
+                                Text(template.detail)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 116, alignment: .leading)
+                            .padding(10)
+                            .background(Color.cardBackground(for: colorScheme),
+                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(isApplied ? Ink.nearest(toHex: template.colorHex).color : .clear, lineWidth: 2)
+                            )
+                        }
+                        .buttonStyle(PressScaleButtonStyle())
+                        .accessibilityLabel("\(template.name), \(template.detail)")
+                        .accessibilityHint("Fills in the form")
+                        .accessibilityAddTraits(isApplied ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
+            .sensoryFeedback(.selection, trigger: appliedTemplate)
+        } header: {
+            Text("Start from a template")
+        } footer: {
+            Text("Tap one to fill in the form, then change anything you like.")
+        }
+    }
+
+    private func apply(_ template: StarterHabit) {
+        withAnimation(.snappy) {
+            appliedTemplate = template.id
+            name = template.name
+            selectedCategory = template.category
+            selectedFrequency = .daily
+            selectedType = template.type
+            targetValue = template.target
+            unit = template.unit ?? ""
+            selectedColor = Ink.nearest(toHex: template.colorHex).hex
+            icon = template.icon
+        }
+    }
+
+    // MARK: Icon grid
+
+    private var iconGrid: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Icon")
+            let tint = Ink.nearest(toHex: selectedColor).color
+            // An icon from an older version or a template that isn't in the list still shows first
+            let extra = IconAssets.icons.contains { $0.icon == icon } ? [] : [HabitIcon(id: 0, name: "Current", icon: icon)]
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 10) {
+                ForEach(extra + IconAssets.icons) { asset in
+                    let isSelected = icon == asset.icon
+                    Button {
+                        icon = asset.icon
+                    } label: {
+                        Image(systemName: asset.icon)
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.75))
+                            .frame(width: 40, height: 40)
+                            .background(isSelected ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(Color.secondary.opacity(0.1)),
+                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(PressScaleButtonStyle())
+                    .accessibilityLabel(asset.name)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .sensoryFeedback(.selection, trigger: icon)
+    }
+
     private func saveHabit() {
            if let existingHabit = habit {
                // Update existing habit
@@ -160,6 +312,16 @@ struct AddHabitView: View {
                existingHabit.unit = unit.isEmpty ? nil : unit
                existingHabit.colorHex = selectedColor
                existingHabit.icon = icon
+               existingHabit.isReminderEnabled = isReminderEnabled
+               existingHabit.reminderTime = isReminderEnabled ? reminderTime : nil
+               existingHabit.updatedAt = Date() // Update timestamp to trigger change detection
+               
+               // Explicitly save the context to ensure changes are persisted
+               do {
+                   try modelContext.save()
+               } catch {
+                   print("Error saving habit: \(error)")
+               }
            } else {
                // Create new habit
                let newHabit = Habit(
@@ -174,7 +336,14 @@ struct AddHabitView: View {
                    icon: icon
                )
                newHabit.status = .active
+               newHabit.isReminderEnabled = isReminderEnabled
+               newHabit.reminderTime = isReminderEnabled ? reminderTime : nil
                modelContext.insert(newHabit)
+               try? modelContext.save()
+               AppRouter.shared.justAddedHabitID = newHabit.id
+           }
+           Task {
+               await NotificationManager.shared.refreshAll()
            }
            dismiss()
        }
@@ -182,7 +351,7 @@ struct AddHabitView: View {
 
  
 #Preview {
-    var selectedHabit = Habit(
+    let selectedHabit = Habit(
         name: "Gym Workout",
         habitDescription: "Strength training and cardio at the gym",
         category: .fitness,

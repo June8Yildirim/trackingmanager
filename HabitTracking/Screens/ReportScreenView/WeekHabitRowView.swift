@@ -8,7 +8,6 @@
 import SwiftUI
 import SwiftData
 
-// MARK: - Week Habit Row View
 
 struct WeekHabitRowView: View {
     let habit: Habit
@@ -23,13 +22,13 @@ struct WeekHabitRowView: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 6) {
             // Habit header
             HStack(spacing: 12) {
                 Image(systemName: habit.icon)
                     .foregroundColor(habit.swiftUIColor)
                     .font(.title3)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 22, height: 22)
                 
                 Text(habit.name)
                     .font(.headline)

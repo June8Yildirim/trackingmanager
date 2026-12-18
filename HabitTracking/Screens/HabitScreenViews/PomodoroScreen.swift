@@ -1,9 +1,11 @@
 import SwiftUI
 import Combine
+import UserNotifications
 
 struct PomodoroScreen: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var days: Int = 0
     @State private var hours: Int = 0
@@ -20,12 +22,20 @@ struct PomodoroScreen: View {
     @State private var prevMinutes: Int = 25
     @State private var prevSeconds: Int = 0
     
+    // Wall-clock moment the running timer completes; keeps counting while the app is suspended
+    @State private var endDate: Date?
+
+    // Haptic triggers for .sensoryFeedback
+    @State private var toggleHaptic = 0
+    @State private var resetHaptic = 0
+    @State private var completionHaptic = 0
+
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     var body: some View {
         ZStack {
-            // Dark background
-            Color.backgroundSecondary(for: colorScheme)
+            // Single edge-to-edge app background, matching the other screens
+            Color.backgroundPrimary(for: colorScheme)
                 .ignoresSafeArea()
             
             VStack(spacing: 50) {
@@ -170,7 +180,6 @@ struct PomodoroScreen: View {
                 }
                 .padding(.bottom, 60)
             }
-            .background(Color.backgroundPrimary(for: colorScheme))
 
         }
 
@@ -183,21 +192,7 @@ struct PomodoroScreen: View {
             )
         }
         .onReceive(timer) { _ in
-            guard isRunning else { return }
-            
-            if timeRemaining > 0 {
-                // Store previous values
-                prevDays = days
-                prevHours = hours
-                prevMinutes = minutes
-                prevSeconds = seconds
-                
-                timeRemaining -= 1
-                updateDisplayTime()
-            } else {
-                isRunning = false
-                playCompletionEffect()
-            }
+            syncWithEndDate()
         }
         .onAppear {
             updateDisplayTime()
@@ -206,14 +201,38 @@ struct PomodoroScreen: View {
             prevMinutes = minutes
             prevSeconds = seconds
         }
+        .onChange(of: scenePhase) { oldPhase, newPhase in
+            handleScenePhaseChange(oldPhase: oldPhase, newPhase: newPhase)
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: toggleHaptic)
+        .sensoryFeedback(.impact(weight: .light), trigger: resetHaptic)
+        .sensoryFeedback(.success, trigger: completionHaptic)
     }
     
     private func toggleTimer() {
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
-            isRunning.toggle()
+        if isRunning {
+            // Pausing - freeze the remaining time
+            syncWithEndDate()
+            endDate = nil
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pomodoroComplete"])
+        } else {
+            guard timeRemaining > 0 else { return }
+            endDate = Date().addingTimeInterval(timeRemaining)
+
+            // Request permission, then schedule completion alert so it fires even if the app is suspended
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, error in
+                if let error = error {
+                    print("❌ Notification permission error: \(error)")
+                }
+                DispatchQueue.main.async { scheduleTimerCompletionNotification() }
+            }
         }
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+            isRunning = endDate != nil
+        }
+
+        toggleHaptic += 1
     }
     
     private func resetTimer() {
@@ -222,14 +241,43 @@ struct PomodoroScreen: View {
             timeRemaining = totalTime
             updateDisplayTime()
         }
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurred()
+        
+        endDate = nil
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pomodoroComplete"])
+
+        resetHaptic += 1
     }
-    
+
     private func updateTimer() {
+        isRunning = false
+        endDate = nil
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pomodoroComplete"])
         totalTime = TimeInterval(days * 86400 + hours * 3600 + minutes * 60 + seconds)
         timeRemaining = totalTime
         updateDisplayTime()
+    }
+
+    /// Recomputes the remaining time from the wall clock, so it is correct after any suspension.
+    private func syncWithEndDate() {
+        guard isRunning, let endDate else { return }
+
+        let remaining = max(0, ceil(endDate.timeIntervalSinceNow))
+        guard remaining != timeRemaining else { return }
+
+        // Store previous values for flip animation
+        prevDays = days
+        prevHours = hours
+        prevMinutes = minutes
+        prevSeconds = seconds
+
+        timeRemaining = remaining
+        updateDisplayTime()
+
+        if remaining <= 0 {
+            isRunning = false
+            self.endDate = nil
+            playCompletionEffect()
+        }
     }
     
     private func updateDisplayTime() {
@@ -240,8 +288,47 @@ struct PomodoroScreen: View {
     }
     
     private func playCompletionEffect() {
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
+        completionHaptic += 1
+    }
+    
+    private func handleScenePhaseChange(oldPhase: ScenePhase, newPhase: ScenePhase) {
+        // Catch up with the wall clock as soon as the app is visible again
+        if newPhase == .active {
+            syncWithEndDate()
+        }
+    }
+    
+    private func scheduleTimerCompletionNotification() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pomodoroComplete"])
+        
+        guard let endDate, endDate.timeIntervalSinceNow > 0 else { return }
+        
+        let content = UNMutableNotificationContent()
+        content.title = "Pomodoro Complete! 🎉"
+        content.body = "Your timer has finished. Time for a break!"
+        content.sound = .default
+        
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: endDate.timeIntervalSinceNow, repeats: false)
+        let request = UNNotificationRequest(identifier: "pomodoroComplete", content: content, trigger: trigger)
+        
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error = error {
+                print("❌ Failed to schedule notification: \(error)")
+            }
+        }
+    }
+    
+    private func scheduleCompletionNotification() {
+        // Immediate notification when timer completes
+        let content = UNMutableNotificationContent()
+        content.title = "Pomodoro Complete! 🎉"
+        content.body = "Great job! Time for a break."
+        content.sound = .default
+        
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
+        
+        UNUserNotificationCenter.current().add(request)
     }
 }
 
@@ -272,7 +359,9 @@ struct FlipClockDigit: View {
     let currentValue: Int
     let previousValue: Int
     
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isFlipping = false
+    @State private var flipID = 0
     
     var hasChanged: Bool {
         currentValue != previousValue
@@ -295,30 +384,29 @@ struct FlipClockDigit: View {
                 .fill(Color.black.opacity(0.3))
                 .frame(width: 55, height: 2)
             
-            if hasChanged && isFlipping {
-                // Flipping animation
+            if hasChanged && isFlipping && !reduceMotion {
+                // Flipping animation; a new id restarts it if the digit changes mid-flip
+                let id = flipID
                 FlipAnimation(
                     currentValue: currentValue,
-                    previousValue: previousValue
+                    previousValue: previousValue,
+                    onFinished: { if flipID == id { isFlipping = false } }
                 )
+                .id(id)
             } else {
-                // Static display
+                // Static display; with Reduce Motion the digit cross-fades instead of flipping
                 Text("\(currentValue)")
                     .font(.system(size: 48, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                     .frame(width: 55, height: 75)
+                    .contentTransition(.opacity)
+                    .animation(.easeOut(duration: 0.15), value: currentValue)
             }
         }
         .onChange(of: currentValue) { oldValue, newValue in
-            if oldValue != newValue {
-                withAnimation(.easeInOut(duration: 0.6)) {
-                    isFlipping = true
-                }
-                
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                    isFlipping = false
-                }
-            }
+            guard oldValue != newValue, !reduceMotion else { return }
+            flipID += 1
+            isFlipping = true
         }
     }
 }
@@ -327,6 +415,7 @@ struct FlipClockDigit: View {
 struct FlipAnimation: View {
     let currentValue: Int
     let previousValue: Int
+    var onFinished: () -> Void = {}
     
     @State private var flipProgress: Double = 0
     
@@ -376,8 +465,11 @@ struct FlipAnimation: View {
             )
         }
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.6)) {
+            // Kept short: the seconds digit flips every second, so a long flip would always be on screen
+            withAnimation(.easeInOut(duration: 0.3)) {
                 flipProgress = 1.0
+            } completion: {
+                onFinished()
             }
         }
     }
@@ -595,16 +687,25 @@ struct PomodoroScreen_Previews: PreviewProvider {
 
 
 struct TimeCounter: View {
-    @State private var elapsedTime: TimeInterval = 0
-    @State private var isRunning = false
-    @State private var timer: Timer?
+    /// Time banked from earlier runs; the live run is measured from `startDate`.
+    @State private var accumulated: TimeInterval = 0
+    @State private var startDate: Date?
+
+    private var isRunning: Bool { startDate != nil }
+
+    private func elapsedTime(at now: Date = Date()) -> TimeInterval {
+        accumulated + (startDate.map { now.timeIntervalSince($0) } ?? 0)
+    }
     
     var body: some View {
         VStack(spacing: 20) {
             // Time Display
-            Text(timeString(from: elapsedTime))
-                .font(.system(size: 48, weight: .bold, design: .monospaced))
-                .foregroundStyle(.primary)
+            // Redraws once per display frame only while running, and stays correct after suspension
+            TimelineView(.animation(paused: !isRunning)) { context in
+                Text(timeString(from: elapsedTime(at: context.date)))
+                    .font(.system(size: 48, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.primary)
+            }
             
             // Controls
             HStack(spacing: 20) {
@@ -621,8 +722,8 @@ struct TimeCounter: View {
                         .font(.system(size: 44))
                         .foregroundStyle(.red)
                 }
-                .disabled(elapsedTime == 0)
-                .opacity(elapsedTime == 0 ? 0.5 : 1.0)
+                .disabled(!isRunning && accumulated == 0)
+                .opacity(!isRunning && accumulated == 0 ? 0.5 : 1.0)
             }
         }
         .padding()
@@ -637,21 +738,17 @@ struct TimeCounter: View {
     }
     
     private func startTimer() {
-        isRunning = true
-        timer = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { _ in
-            elapsedTime += 0.01
-        }
+        startDate = Date()
     }
     
     private func stopTimer() {
-        isRunning = false
-        timer?.invalidate()
-        timer = nil
+        accumulated = elapsedTime()
+        startDate = nil
     }
     
     private func resetTimer() {
-        stopTimer()
-        elapsedTime = 0
+        startDate = nil
+        accumulated = 0
     }
     
     private func timeString(from timeInterval: TimeInterval) -> String {

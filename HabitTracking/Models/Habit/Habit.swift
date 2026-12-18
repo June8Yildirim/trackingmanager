@@ -35,6 +35,8 @@ final class Habit {
         // Visual customization
         var colorHex: String = "#007AFF"
         var icon: String = "checkmark.circle.fill"
+        /// Position in the Habits tab's custom order (1, 2, 3…). 0 = never ordered, shown last.
+        var sortOrder: Int = 0
     
     
       // Metadata
@@ -124,7 +126,17 @@ final class Habit {
         
         // Check if habit is active (not paused, completed, or archived)
         guard status == .active || status == .disactive else { return false }
-        
+        return isOnSchedule(date)
+    }
+
+    /// Whether the date falls on the habit's schedule (frequency and date range), whatever its
+    /// status. Used for the stats of paused and archived habits.
+    func isOnSchedule(_ date: Date) -> Bool {
+        let calendar = Calendar.current
+        let startOfDate = calendar.startOfDay(for: date)
+        guard startOfDate >= calendar.startOfDay(for: startDate) else { return false }
+        if let endDate, startOfDate > calendar.startOfDay(for: endDate) { return false }
+
         // Check frequency-based scheduling
         switch frequency {
         case .daily:
@@ -169,8 +181,9 @@ final class Habit {
 // MARK: - Extensions and Computed Properties
 
 extension Habit {
+    /// The habit's color from the ink palette (nearest ink for older stored colors).
     var swiftUIColor: Color {
-        Color(hex: colorHex)
+        Ink.nearest(toHex: colorHex).color
     }
 
         var completionRate: Double {
@@ -271,39 +284,86 @@ extension Habit {
         }
     }
 
-    func updateStreak() {
-        let sortedCompletions =
-            (completions ?? [])
-            .filter { $0.status == .completed }
-            .sorted { $0.date > $1.date }
+    // MARK: - Streaks
 
-        var streak = 0
+    /// How many missed days per calendar week are forgiven without breaking a streak.
+    static let streakFreezesPerWeek = 1
+
+    /// Whether the habit has a real schedule. Weekly/custom habits without chosen days and monthly
+    /// habits without a day are treated as daily for streak purposes.
+    private var hasSchedule: Bool {
+        switch frequency {
+        case .daily: return true
+        case .weekly, .custom: return !(customFrequencyDays ?? []).isEmpty
+        case .monthly: return monthlyDay != nil
+        }
+    }
+
+    /// Walks back from today counting completed days.
+    /// - Unscheduled days (rest days) don't break the streak.
+    /// - Today doesn't break it while there's still time to do it.
+    /// - One missed scheduled day per week is "frozen" instead of resetting the streak.
+    func calculateStreak(asOf now: Date = Date()) -> (current: Int, freezeUsedThisWeek: Bool) {
         let calendar = Calendar.current
-        var currentDate = Date()
-
-        for completion in sortedCompletions {
-            if calendar.isDate(completion.date, inSameDayAs: currentDate)
-                || calendar.isDate(
-                    completion.date,
-                    inSameDayAs: calendar.date(
-                        byAdding: .day,
-                        value: -1,
-                        to: currentDate
-                    ) ?? currentDate
-                )
-            {
-                streak += 1
-                currentDate =
-                    calendar.date(byAdding: .day, value: -1, to: currentDate)
-                    ?? currentDate
-            } else {
-                break
-            }
+        let today = calendar.startOfDay(for: now)
+        let firstDay = calendar.startOfDay(for: startDate)
+        let completedDays = Set(
+            (completions ?? [])
+                .filter { $0.status == .completed }
+                .map { calendar.startOfDay(for: $0.date) }
+        )
+        let scheduled = hasSchedule
+        func weekStart(_ day: Date) -> Date {
+            calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
         }
 
-        currentStreak = streak
-        longestStreak = max(longestStreak, streak)
-        updatedAt = Date()
+        var streak = 0
+        var freezesPerWeek: [Date: Int] = [:]
+        var pendingFreezes: [Date] = []      // only count once a completed day lies beyond them
+        var committedFreezeWeeks = Set<Date>()
+        var day = today
+
+        for _ in 0..<3650 {
+            // Completions before the start date (e.g. backfilled) still count
+            if day < firstDay && !completedDays.contains(day) { break }
+
+            if completedDays.contains(day) {
+                streak += 1
+                committedFreezeWeeks.formUnion(pendingFreezes)
+                pendingFreezes.removeAll()
+            } else if scheduled && !isScheduledForDate(day) {
+                // rest day
+            } else if day == today {
+                // still time left today
+            } else {
+                let week = weekStart(day)
+                guard freezesPerWeek[week, default: 0] < Self.streakFreezesPerWeek else { break }
+                freezesPerWeek[week, default: 0] += 1
+                pendingFreezes.append(week)
+            }
+
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+
+        return (streak, committedFreezeWeeks.contains(weekStart(today)))
+    }
+
+    /// True when this week's streak freeze has been used to keep the streak alive.
+    var usedStreakFreezeThisWeek: Bool {
+        calculateStreak().freezeUsedThisWeek
+    }
+
+    func updateStreak() {
+        let streak = calculateStreak().current
+        // Only write when something changed, to avoid needless CloudKit sync traffic
+        if currentStreak != streak {
+            currentStreak = streak
+            updatedAt = Date()
+        }
+        if streak > longestStreak {
+            longestStreak = streak
+        }
     }
 
     func getCompletionStatus(for date: Date) -> CompletionStatus? {
@@ -428,7 +488,20 @@ extension Habit {
         totalAttempts += 1
         updateStreak()
         updatedAt = Date()
+        if status == .completed { announceCompleted(on: targetDate) }
     }
+
+    /// Tells the app a habit was just finished today, so it can celebrate.
+    /// Ignored for other days (back-filling yesterday shouldn't set off confetti).
+    func announceCompleted(on date: Date) {
+        guard Calendar.current.isDateInToday(date) else { return }
+        NotificationCenter.default.post(name: .habitCompleted, object: nil, userInfo: ["id": id])
+    }
+}
+
+extension Notification.Name {
+    /// Posted when a habit reaches today's target. userInfo["id"] is the habit's UUID.
+    static let habitCompleted = Notification.Name("habitCompleted")
 }
 
 extension Habit {

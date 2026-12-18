@@ -19,43 +19,31 @@ struct StatCard: View {
     var emoji: String? = nil
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .foregroundColor(iconColor)
-                    .font(.title3)
-                Spacer()
-                if let emoji = emoji {
-                    Text(emoji)
-                        .font(.title2)
-                }
-            }
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(value)
-                    .font(.system(size: 32, weight: .bold))
-                    .foregroundColor(Color.textPrimary(for: colorScheme))
-                
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(iconColor)
+                    .frame(width: 24, height: 24)
+                    .background(iconColor.opacity(0.15), in: Circle())
                 Text(title)
                     .font(.subheadline)
                     .foregroundColor(Color.textSecondary(for: colorScheme))
-                    .fontWeight(.medium)
-                
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundColor(Color.textSecondary(for: colorScheme))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
+
+            Text(value)
+                .font(.title.weight(.medium).monospacedDigit())
+                .foregroundColor(Color.textPrimary(for: colorScheme))
+
+            Text(subtitle)
+                .font(.caption)
+                .foregroundColor(Color.textTertiary(for: colorScheme))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.backgroundSecondary(for: colorScheme))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.border(for: colorScheme), lineWidth: 1)
-        )
-        .shadow(color: Color.shadow(for: colorScheme), radius: 8, x: 0, y: 2)
+        .identityCard(tint: iconColor)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -2,19 +2,30 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-		<string>processing</string>
-		<string>fetch</string>
-	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>ca.yildirim.HabitTracking.refresh</string>
 	</array>
-	<key>NSHealthShareUsageDescription</key>
-	<string>We need access to your sleep data to automatically track your sleep patterns and help you maintain healthy sleep habits.</string>
-	<key>NSHealthUpdateUsageDescription</key>
-	<string>We need access to update your sleep data to keep your sleep records synchronized.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ca.yildirim.HabitTracking</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>habittracking</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>remote-notification</string>
+		<string>fetch</string>
+	</array>
 </dict>
 </plist>

@@ -144,7 +144,7 @@ class MoodTracker {
         for dayOffset in 0..<totalDays {
             if let currentDate = calendar.date(byAdding: .day, value: dayOffset, to: calendarStart) {
                 let mood = getMood(for: currentDate)
-                calendarDays.append(DailyMoodCalendar(date: currentDate, moodType: mood?.moodType, calendar: calendar))
+                calendarDays.append(DailyMoodCalendar(date: currentDate, mood: mood, calendar: calendar))
             }
         }
         

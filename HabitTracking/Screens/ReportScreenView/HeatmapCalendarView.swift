@@ -103,8 +103,6 @@ struct HeatmapCalendarView: View {
     }
     
     var body: some View {
-       
-        
         if habits.isEmpty {
             VStack(spacing: 12) {
                 Image(systemName: "calendar.badge.exclamationmark")
@@ -204,16 +202,8 @@ struct HeatmapCalendarView: View {
                         .padding(.trailing, 4)
                     }
                 }
-                .padding()
             }
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.backgroundPrimary(for: colorScheme))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.primaryBorderLight.opacity(0.2), lineWidth: 1)
-            )
+            .identityCard(tint: Ink.tangerine.color)
             .padding(.horizontal)
         }
     }

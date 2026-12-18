@@ -9,11 +9,14 @@ import SwiftUI
 import SwiftData
 import BackgroundTasks
 import UserNotifications
-import Combine
 
-class BackgroundFetchService: ObservableObject {
-    var objectWillChange = PassthroughSubject<Void, Never>()
+/// Plain shared service: the BGTask handler runs outside any view, so this must not be a @StateObject.
+final class BackgroundFetchService {
+    static let shared = BackgroundFetchService()
+
     private var modelContainer: ModelContainer?
+
+    private init() {}
     
     @MainActor
     func setup(modelContainer: ModelContainer) {
@@ -31,11 +34,9 @@ class BackgroundFetchService: ObservableObject {
         
         let context = ModelContext(container)
         
-        // 1. Update streak calculations for all habits
+        // Update streak calculations for all habits.
+        // SwiftData syncs to CloudKit automatically once the context is saved.
         await updateStreaks(context: context)
-        
-      // 3. Sync with CloudKit (handled automatically, but we can trigger a save)
-        await syncData(context: context)
         
         print("✅ Background fetch completed")
     }
@@ -51,50 +52,22 @@ class BackgroundFetchService: ObservableObject {
             )
             let habits = try context.fetch(descriptor)
             
-            let calendar = Calendar.current
-            let today = calendar.startOfDay(for: Date())
-            
-            for habit in habits {
-                // Check if streak should be reset
-                if let lastCompleted = habit.lastCompletedDate {
-                    let lastCompletedDay = calendar.startOfDay(for: lastCompleted)
-                    let daysSinceLastCompletion = calendar.dateComponents([.day], from: lastCompletedDay, to: today).day ?? 0
-                    
-                    // Reset streak if more than 1 day has passed for daily habits
-                    // Or adjust based on frequency
-                    if habit.frequency == .daily && daysSinceLastCompletion > 1 {
-                        habit.currentStreak = 0
-                    }
-                } else {
-                    // Never completed, streak is 0
-                    habit.currentStreak = 0
-                }
-                
-                // Update longest streak if current is longer
-                if habit.currentStreak > habit.longestStreak {
-                    habit.longestStreak = habit.currentStreak
-                }
-                
-                habit.updatedAt = Date()
+            // Recalculate every streak: resets broken ones, keeps ones protected by a streak freeze.
+            // updateStreak() only writes when the value changes, so unchanged habits cause no sync traffic.
+            var changedCount = 0
+            for habit in habits where !Task.isCancelled {
+                let before = habit.currentStreak
+                habit.updateStreak()
+                if habit.currentStreak != before { changedCount += 1 }
             }
             
-            try context.save()
-            print("✅ Updated streaks for \(habits.count) habits")
+            if context.hasChanges {
+                try context.save()
+            }
+            print("✅ Updated streaks for \(changedCount) of \(habits.count) habits")
         } catch {
             print("❌ Error updating streaks: \(error)")
         }
     }
     
-   
-    @MainActor
-    private func syncData(context: ModelContext) async {
-        // CloudKit sync is handled automatically by SwiftData,
-        // but we can trigger a save to ensure data is persisted
-        do {
-            try context.save()
-            print("✅ Data synced")
-        } catch {
-            print("❌ Error syncing data: \(error)")
-        }
-    }
 }

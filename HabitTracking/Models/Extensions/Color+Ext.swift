@@ -7,8 +7,10 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 
-extension Color {
+// Plain colour values, safe to read from any thread (the app target defaults to the main actor).
+nonisolated extension Color {
     init(hex: String) {
         let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
         var int: UInt64 = 0
@@ -155,8 +157,9 @@ extension Color {
     static let lightShadow = Color.lightBackground
     
     
+    /// One accent in both modes (it used to turn purple in dark mode).
     static func accent(for scheme: ColorScheme) -> Color {
-        scheme == .light ? Color.orange : Color.purple
+        Color.orange
     }
 //    // MARK: - New Brand Colors
 //        static let budgetDarkGreen = Color(hex: "#012D2D")  // Primary
@@ -320,63 +323,57 @@ extension Color {
         LinearGradient.transparent
     }
 
+    // Every screen draws from the same paper-and-ink theme (see `AppTheme`), so the
+    // old gradient helpers now return flat theme colors.
+
     static func backgroundPrimary(for scheme: ColorScheme) -> LinearGradient {
-        scheme == .light
-            ? LinearGradient.lightBackPrimary : LinearGradient.darkBackPrimary
+        AppTheme.flat(AppTheme.paper(scheme))
     }
 
     static func backgroundSecondary(for scheme: ColorScheme) -> LinearGradient {
-        scheme == .light
-            ? LinearGradient.lightBackSec : LinearGradient.darkBackSec
+        AppTheme.flat(AppTheme.page(scheme))
     }
-    
+
     static func transparent(for scheme: ColorScheme) -> LinearGradient {
         LinearGradient.transparent
     }
 
     static func backgroundTertiary(for scheme: ColorScheme) -> LinearGradient {
-        scheme == .light
-            ? LinearGradient.lightBackTer : LinearGradient.darkBackTer
-    }
-    
-    static func backgroundTertiaryColor(for scheme: ColorScheme) -> Color {
-        scheme == .light ? Color.lightBackgroundTer : Color.darkBackgroundTer
-    }
-    
-    static func backgroundSecondaryColor(for scheme: ColorScheme) -> Color {
-        scheme == .light ? Color.lightBackgroundSec : Color.darkBackgroundSec
+        AppTheme.flat(AppTheme.page(scheme))
     }
 
-    static func shadow(for scheme: ColorScheme) ->Color {
-        scheme == .light
-        ? Color.lightShadow : Color.darkShadow
+    static func backgroundTertiaryColor(for scheme: ColorScheme) -> Color {
+        AppTheme.paper(scheme)
     }
-    
+
+    static func backgroundSecondaryColor(for scheme: ColorScheme) -> Color {
+        AppTheme.page(scheme)
+    }
+
+    /// Depth comes from the page against the paper and a hairline, not shadows.
+    static func shadow(for scheme: ColorScheme) -> Color {
+        scheme == .light ? Color.black.opacity(0.04) : Color.clear
+    }
+
     static func cardBackground(for scheme: ColorScheme) -> Color {
-        scheme == .light ? primaryCardLight : primaryCardDark
+        AppTheme.page(scheme)
     }
-    
-    // MARK: Text Colours
+
+    // MARK: Text Colours (warm ink: primary, secondary, tertiary)
     static func textPrimary(for scheme: ColorScheme) -> Color {
-        scheme == .light ? Color.textPrimaryLight : Color.textPrimaryDark
+        scheme == .light ? Color(hex: "#1F1B16") : Color(hex: "#F3EEE6")
     }
-    
+
     static func textSecondary(for scheme: ColorScheme) -> Color {
-        scheme == .light
-            ? .textSecondaryLight
-            : .textSecondaryDark
+        scheme == .light ? Color(hex: "#6B6358") : Color(hex: "#B5AC9F")
     }
-    
+
     static func textTertiary(for scheme: ColorScheme) -> Color {
-        scheme == .light
-            ? Color.textQuaternaryDark
-            : Color.textTertiaryDark
+        scheme == .light ? Color(hex: "#9A9184") : Color(hex: "#847C70")
     }
-    
+
     static func textQuaternary(for scheme: ColorScheme) -> Color {
-        scheme == .light
-            ? Color.textTertiaryDark
-            : Color.textQuaternaryDark
+        textTertiary(for: scheme).opacity(0.6)
     }
 
     // MARK: Selection Color
@@ -388,7 +385,7 @@ extension Color {
 
     // MARK: Border Colours
     static func border(for scheme: ColorScheme) -> Color {
-        scheme == .light ? Color.primaryBorderLight : Color.primaryBorderDark
+        AppTheme.rule(scheme)
     }
 
     // MARK: Button Colours
@@ -466,4 +463,264 @@ extension Color {
             isPrimary ? buttonPrimaryGradient(for: scheme) : buttonSecondaryGradient(for: scheme)
         }
     
+}
+
+// MARK: - Ink palette
+
+/// The app's habit colors: a curated set of inks that look good together on paper,
+/// each with a brighter variant for dark mode. Any stored hex (old picker colors,
+/// templates, seeds) is shown as its nearest ink, so every habit stays in the set
+/// without migrating data.
+enum Ink: String, CaseIterable, Identifiable {
+    case tomato, tangerine, marigold, moss, fern, teal, sky, indigo, violet, berry, rose, clay, slate
+
+    var id: String { rawValue }
+    var name: String { rawValue.capitalized }
+
+    /// Canonical hex, saved on the habit.
+    var hex: String { lightHex }
+
+    var lightHex: String {
+        switch self {
+        case .tomato:    return "#E4573D"
+        case .tangerine: return "#F08A24"
+        case .marigold:  return "#E3A92A"
+        case .moss:      return "#7FA83A"
+        case .fern:      return "#2F9E6B"
+        case .teal:      return "#1B9A98"
+        case .sky:       return "#2E8FD6"
+        case .indigo:    return "#5160D8"
+        case .violet:    return "#8A5CD6"
+        case .berry:     return "#BF4A92"
+        case .rose:      return "#E5627C"
+        case .clay:      return "#A86B49"
+        case .slate:     return "#667789"
+        }
+    }
+
+    var darkHex: String {
+        switch self {
+        case .tomato:    return "#FF7B62"
+        case .tangerine: return "#FFA347"
+        case .marigold:  return "#F5C54E"
+        case .moss:      return "#9DC955"
+        case .fern:      return "#4CC38A"
+        case .teal:      return "#3FC1BF"
+        case .sky:       return "#5AB0F0"
+        case .indigo:    return "#7C89F0"
+        case .violet:    return "#A985F0"
+        case .berry:     return "#E070B4"
+        case .rose:      return "#FF8DA0"
+        case .clay:      return "#C98D69"
+        case .slate:     return "#93A3B4"
+        }
+    }
+
+    /// Adapts to light and dark mode.
+    var color: Color {
+        let light = Self.rgb(lightHex), dark = Self.rgb(darkHex)
+        return Color(UIColor { traits in
+            let c = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.r, green: c.g, blue: c.b, alpha: 1)
+        })
+    }
+
+    private static var cache: [String: Ink] = [:]
+    private static let cacheLock = NSLock()
+
+    /// The ink closest in hue to any hex color.
+    static func nearest(toHex hex: String) -> Ink {
+        let key = hex.uppercased()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        if let cached = cache[key] { return cached }
+        if let exact = allCases.first(where: { $0.lightHex == key || $0.darkHex == key }) {
+            cache[key] = exact
+            return exact
+        }
+
+        let target = hsb(rgb(hex))
+        let result: Ink
+        if target.s < 0.18 {
+            result = .slate
+        } else if target.h > 12, target.h < 40, target.b < 0.72 {
+            result = .clay // browns
+        } else {
+            result = allCases
+                .filter { $0 != .slate && $0 != .clay }
+                .min { hueDistance(hsb(rgb($0.lightHex)).h, target.h) < hueDistance(hsb(rgb($1.lightHex)).h, target.h) }
+                ?? .sky
+        }
+        cache[key] = result
+        return result
+    }
+
+    private static func hueDistance(_ a: Double, _ b: Double) -> Double {
+        let d = abs(a - b).truncatingRemainder(dividingBy: 360)
+        return min(d, 360 - d)
+    }
+
+    private static func rgb(_ hex: String) -> (r: Double, g: Double, b: Double) {
+        let clean = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: clean).scanHexInt64(&int)
+        guard clean.count == 6 else { return (0.4, 0.47, 0.54) }
+        return (Double(int >> 16) / 255, Double(int >> 8 & 0xFF) / 255, Double(int & 0xFF) / 255)
+    }
+
+    /// Hue in degrees, saturation and brightness in 0...1.
+    private static func hsb(_ c: (r: Double, g: Double, b: Double)) -> (h: Double, s: Double, b: Double) {
+        let maxV = max(c.r, c.g, c.b), minV = min(c.r, c.g, c.b), delta = maxV - minV
+        var h = 0.0
+        if delta > 0 {
+            if maxV == c.r { h = 60 * ((c.g - c.b) / delta).truncatingRemainder(dividingBy: 6) }
+            else if maxV == c.g { h = 60 * ((c.b - c.r) / delta + 2) }
+            else { h = 60 * ((c.r - c.g) / delta + 4) }
+        }
+        if h < 0 { h += 360 }
+        return (h, maxV == 0 ? 0 : delta / maxV, maxV)
+    }
+}
+
+// MARK: - Mood colors
+
+/// Mood on one warm-to-cool scale: bright days are sunlit, low days are rain-colored.
+enum MoodInk {
+    /// "Sunny", "Bright", "Cloudy", "Dusky", "Rainy"
+    static func weatherName(forScore score: Double) -> String {
+        switch score {
+        case 4.5...: return "Sunny"
+        case 3.5..<4.5: return "Bright"
+        case 2.5..<3.5: return "Cloudy"
+        case 1.5..<2.5: return "Dusky"
+        default: return "Rainy"
+        }
+    }
+
+    static func weatherSymbol(forScore score: Double) -> String {
+        switch score {
+        case 4.5...: return "sun.max.fill"
+        case 3.5..<4.5: return "cloud.sun.fill"
+        case 2.5..<3.5: return "cloud.fill"
+        case 1.5..<2.5: return "cloud.moon.fill"
+        default: return "cloud.rain.fill"
+        }
+    }
+
+    static func color(forScore score: Double) -> Color {
+        switch score {
+        case 4.5...: return Color(light: "#F2B33D", dark: "#F7C65A") // sunshine
+        case 3.5..<4.5: return Color(light: "#4FB37C", dark: "#63C994") // leaf
+        case 2.5..<3.5: return Color(light: "#9AA6B2", dark: "#A9B5C1") // mist
+        case 1.5..<2.5: return Color(light: "#7D86D8", dark: "#99A1EC") // dusk
+        default: return Color(light: "#56688F", dark: "#7D90B8") // rain
+        }
+    }
+}
+
+extension Color {
+    /// A color with separate light and dark mode values.
+    init(light: String, dark: String) {
+        let l = UIColor(Color(hex: light)), d = UIColor(Color(hex: dark))
+        self.init(UIColor { $0.userInterfaceStyle == .dark ? d : l })
+    }
+}
+
+// MARK: - Theme
+
+/// The app-wide surfaces: warm paper behind everything, a lighter page for cards and
+/// lists, and a hairline rule. `JournalPalette` and the older `Color` helpers both read from here.
+enum AppTheme {
+    /// The paper behind every screen. Once today's mood is logged it leans very slightly
+    /// toward the mood's color (warmer on sunny days, cooler on rainy ones).
+    static func paper(_ scheme: ColorScheme) -> Color {
+        let base = scheme == .dark ? Color(hex: "#161412") : Color(hex: "#F8F3EA")
+        guard let tint = MoodAtmosphere.shared.weather?.color else { return base }
+        return base.mix(with: tint, by: scheme == .dark ? 0.07 : 0.08)
+    }
+
+    static func page(_ scheme: ColorScheme) -> Color {
+        let base = scheme == .dark ? Color(hex: "#221F1B") : Color(hex: "#FFFDF8")
+        guard let tint = MoodAtmosphere.shared.weather?.color else { return base }
+        return base.mix(with: tint, by: 0.025)
+    }
+
+    static func rule(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.12) : Color(hex: "#3B352C").opacity(0.12)
+    }
+
+    static func flat(_ color: Color) -> LinearGradient {
+        LinearGradient(colors: [color], startPoint: .top, endPoint: .bottom)
+    }
+}
+
+// MARK: - Mood weather
+
+/// A mood as weather: the app's way of showing how a day feels.
+enum MoodWeather: String, CaseIterable {
+    case sunny, bright, cloudy, dusky, rainy
+
+    init(score: Double) {
+        switch score {
+        case 4.5...: self = .sunny
+        case 3.5..<4.5: self = .bright
+        case 2.5..<3.5: self = .cloudy
+        case 1.5..<2.5: self = .dusky
+        default: self = .rainy
+        }
+    }
+
+    private var score: Double {
+        switch self {
+        case .sunny: 5
+        case .bright: 4
+        case .cloudy: 3
+        case .dusky: 2
+        case .rainy: 1
+        }
+    }
+
+    var name: String { MoodInk.weatherName(forScore: score) }
+    var symbol: String { MoodInk.weatherSymbol(forScore: score) }
+    var color: Color { MoodInk.color(forScore: score) }
+
+    /// Heavier days: Home puts the easiest habits first.
+    var isLow: Bool { self == .dusky || self == .rainy }
+
+    /// A short line for the day, picked by date so it stays the same all day.
+    func message(for date: Date) -> String {
+        let lines: [String]
+        switch self {
+        case .sunny:
+            lines = ["A bright one. Ride the momentum.",
+                     "Sunny inside. A good day to stretch a goal.",
+                     "Feeling great. Pass a little of it on."]
+        case .bright:
+            lines = ["A good day. Keep it steady.",
+                     "Clear skies. One habit at a time.",
+                     "Good energy. Spend some on something hard."]
+        case .cloudy:
+            lines = ["An ordinary day. Ordinary is fine.",
+                     "Steady as it goes.",
+                     "A quiet day. Small steps still count."]
+        case .dusky:
+            lines = ["A heavier day. Be gentle with yourself.",
+                     "Low battery. Start with the easiest habit.",
+                     "Rest is a habit too."]
+        case .rainy:
+            lines = ["Go easy today. One small habit counts.",
+                     "Rough weather. Do the smallest thing first.",
+                     "It's okay to have a hard day."]
+        }
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 0
+        return lines[day % lines.count]
+    }
+}
+
+/// Today's mood weather, shared app-wide. Reading it inside a view body makes that view
+/// update when the mood is logged, which is how the paper tint reaches every screen.
+@Observable
+nonisolated final class MoodAtmosphere: @unchecked Sendable {
+    static let shared = MoodAtmosphere()
+    var weather: MoodWeather?
+    private init() {}
 }

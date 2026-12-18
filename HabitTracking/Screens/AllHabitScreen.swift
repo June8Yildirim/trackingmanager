@@ -1,8 +1,10 @@
 //
-//  HabitDetailView.swift
+//  AllHabitScreen.swift
 //  HabitTracking
 //
-//  Created by Cuneyt Yildirim on 2026-01-04.
+//  The Habits tab: your whole collection, not today's check-offs (that's Home).
+//  Summary strip, Active / Paused / Archived, search, group and sort, a card per habit,
+//  long-press and swipe actions, drag to reorder, and a detail screen per habit.
 //
 
 import SwiftUI
@@ -12,250 +14,470 @@ struct AllHabitScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    @Query(sort: \Habit.createdAt) private var habits: [Habit]
+
+    @AppStorage("habits.sort") private var sort = HabitListSort.custom
+    @AppStorage("habits.grouping") private var grouping = HabitListGrouping.category
+    @State private var filter = HabitListFilter.active
+    @State private var searchText = ""
+    @State private var editMode = EditMode.inactive
+    @State private var path = NavigationPath()
+
     @State private var showingAddHabit = false
-    @State private var showingShareHabit = false
-    private var today = Date()
-    @State private var selectedHabit: Habit?
-    @State private var habitToShare: Habit?
-    
-    @Query(sort: \Habit.name, order: .forward) private var habits: [Habit]
-    private var activeHabits: [Habit] {
-        habits.filter { $0.status == .active }
-    }
-    
-    private var isIPad: Bool {
-        horizontalSizeClass == .regular
-    }
-    
+    @State private var editingHabit: Habit?
+    @State private var deletingHabit: Habit?
+
     var body: some View {
-        if isIPad {
-            iPadLayout
-        } else {
-            iPhoneLayout
+        let snapshots = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, HabitSnapshot($0)) })
+        Group {
+            if horizontalSizeClass == .regular {
+                iPadLayout(snapshots)
+            } else {
+                iPhoneLayout(snapshots)
+            }
+        }
+        .sheet(isPresented: $showingAddHabit) { AddHabitView() }
+        .sheet(item: $editingHabit) { AddHabitView(habit: $0) }
+        .confirmationDialog(deletingHabit.map { "Delete \($0.name)?" } ?? "",
+                            isPresented: .init(get: { deletingHabit != nil }, set: { if !$0 { deletingHabit = nil } }),
+                            titleVisibility: .visible,
+                            presenting: deletingHabit) { habit in
+            Button("Delete Habit and History", role: .destructive) {
+                HabitManagement.delete(habit, context: modelContext)
+            }
+            if habit.status != .archived {
+                Button("Archive Instead") {
+                    HabitManagement.setStatus(.archived, for: habit, context: modelContext)
+                }
+            }
+        } message: { habit in
+            Text("All \(habit.totalDone) check-ins will be deleted. Archiving hides the habit but keeps its history.")
         }
     }
-    
-    private var iPhoneLayout: some View {
-        NavigationView {
+
+    // MARK: Data
+
+    private func visibleHabits(_ snapshots: [UUID: HabitSnapshot]) -> [Habit] {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let matching = habits.filter { habit in
+            filter.includes(habit) && (query.isEmpty
+                || habit.name.localizedCaseInsensitiveContains(query)
+                || habit.category.displayName.localizedCaseInsensitiveContains(query))
+        }
+        return HabitOrdering.sorted(matching, by: sort, snapshots: snapshots)
+    }
+
+    private func sections(_ list: [Habit]) -> [(category: HabitCategory?, habits: [Habit])] {
+        guard grouping == .category else { return [(nil, list)] }
+        return HabitCategory.allCases.compactMap { category in
+            let items = list.filter { $0.category == category }
+            return items.isEmpty ? nil : (category, items)
+        }
+    }
+
+    private func count(_ filter: HabitListFilter) -> Int {
+        habits.filter(filter.includes).count
+    }
+
+    private var canReorder: Bool { sort == .custom && searchText.isEmpty }
+
+    /// Applies a drag within one section, then numbers every visible habit in screen order.
+    private func move(in section: [Habit], all sections: [[Habit]], from source: IndexSet, to destination: Int) {
+        var moved = section
+        moved.move(fromOffsets: source, toOffset: destination)
+        let ordered = sections.flatMap { $0.map(\.id) == section.map(\.id) ? moved : $0 }
+        // Hidden habits (other filters) keep their place after the visible ones
+        let rest = HabitOrdering.sorted(habits.filter { h in !ordered.contains { $0.id == h.id } },
+                                        by: .custom, snapshots: [:])
+        HabitOrdering.renumber(ordered + rest)
+        try? modelContext.save()
+    }
+
+    // MARK: iPhone
+
+    private func iPhoneLayout(_ snapshots: [UUID: HabitSnapshot]) -> some View {
+        let list = visibleHabits(snapshots)
+        let grouped = sections(list)
+        return NavigationStack(path: $path) {
             List {
                 Section {
-                    ForEach(activeHabits) { habit in
-                        HabitRowView(habit: habit, date: today,isVisible: false)
-                        // Swipe actions are added to the row content
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                
-                                // 1. Delete Button
-                                Button(role: .destructive) {
-                                    modelContext.delete(habit) // This removes it from 'habits', updating 'activeHabits'
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }.tint(Color.orange)
-                                
-                                // 2. Share Button
-                                if !habit.isShared {
-                                    Button {
-                                        habitToShare = habit
-                                        showingShareHabit = true
-                                    } label: {
-                                        Label("Share", systemImage: "person.2.fill")
-                                    }
-                                    .tint(.blue)
-                                }
-                                
-                                // 3. Edit Button
-                                Button {
-                                    // Correct way to pass the habit and trigger the sheet
-                                    selectedHabit = habit
-//                                    showingAddHabit = true
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
-                                }
-                                .tint(Color.teal)
+                    VStack(spacing: 14) {
+                        summaryStrip(snapshots)
+                        filterPicker
+                    }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+
+                if list.isEmpty {
+                    emptyState
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                } else {
+                    ForEach(grouped, id: \.category) { group in
+                        Section {
+                            ForEach(group.habits) { habit in
+                                card(habit, snapshot: snapshots[habit.id])
+                                    .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) { trailingSwipe(habit) }
+                                    .swipeActions(edge: .leading, allowsFullSwipe: true) { leadingSwipe(habit) }
                             }
+                            .onMove(perform: canReorder ? { source, destination in
+                                move(in: group.habits, all: grouped.map(\.habits), from: source, to: destination)
+                            } : nil)
+                        } header: {
+                            if let category = group.category {
+                                sectionHeader(category, count: group.habits.count)
+                            }
+                        }
                     }
                 }
-            }            
-            .listRowSpacing(15) // Adds 12pt of space between every row
-            .listStyle(.insetGrouped)
+            }
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color.backgroundPrimary(for: colorScheme)          )
-            .navigationTitle("All Habits")
- 
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: { showingAddHabit = true }) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
+            .background(Color.backgroundPrimary(for: colorScheme))
+            .environment(\.editMode, $editMode)
+            .animation(.snappy, value: filter)
+            .navigationTitle("Habits")
+            .searchable(text: $searchText, prompt: "Search habits")
+            .toolbar { toolbar }
+            .navigationDestination(for: UUID.self) { id in
+                if let habit = habits.first(where: { $0.id == id }) {
+                    HabitDetailScreen(habit: habit)
+                }
+            }
+        }
+    }
+
+    // MARK: iPad
+
+    private func iPadLayout(_ snapshots: [UUID: HabitSnapshot]) -> some View {
+        let list = visibleHabits(snapshots)
+        return NavigationSplitView {
+            List {
+                Section {
+                    summaryStrip(snapshots, vertical: true)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                }
+                Section("Show") {
+                    ForEach(HabitListFilter.allCases) { item in
+                        Button {
+                            filter = item
+                            path = NavigationPath()
+                        } label: {
+                            HStack {
+                                Label(item.title, systemImage: icon(for: item))
+                                Spacer()
+                                Text("\(count(item))").foregroundStyle(.secondary)
+                            }
+                        }
+                        .listRowBackground(filter == item ? Color.accent.opacity(0.15) : nil)
+                        .tint(.primary)
+                    }
+                }
+                Section("Group & sort") {
+                    Picker("Group by", selection: $grouping) {
+                        ForEach(HabitListGrouping.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Sort by", selection: $sort) {
+                        ForEach(HabitListSort.allCases) { Text($0.title).tag($0) }
                     }
                 }
             }
-            .sheet(item: $selectedHabit) { habitEdit in
-                AddHabitView(habit: habitEdit)
-            }
-           
-        }
-    }
-    
-    private var iPadLayout: some View {
-        NavigationStack {
-            GeometryReader { geometry in
-                HStack(spacing: 0) {
-                    // Left sidebar - Categories or filters
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("Habits")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .padding(.horizontal)
-                            .padding(.top)
-                        
-                        Text("\(activeHabits.count) Active")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal)
-                        
-                        Divider()
-                        
-                        // Quick stats
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Quick Stats")
-                                .font(.headline)
-                                .foregroundColor(.secondary)
-                            
-                            let completedToday = activeHabits.filter { habit in
-                                let dayStart = Calendar.current.startOfDay(for: today)
-                                let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart)!
-                                return (habit.completions ?? []).contains { completion in
-                                    completion.status == .completed &&
-                                    completion.date >= dayStart &&
-                                    completion.date < dayEnd
+            .navigationTitle("Habits")
+        } detail: {
+            NavigationStack(path: $path) {
+                ScrollView {
+                    if list.isEmpty {
+                        emptyState.padding(.top, 60)
+                    } else {
+                        LazyVStack(alignment: .leading, spacing: 20, pinnedViews: []) {
+                            ForEach(sections(list), id: \.category) { group in
+                                if let category = group.category {
+                                    sectionHeader(category, count: group.habits.count)
                                 }
-                            }.count
-                            
-                            StatRow(title: "Completed Today", value: "\(completedToday)")
-                            StatRow(title: "Total Habits", value: "\(activeHabits.count)")
-                            
-                            let totalStreak = activeHabits.reduce(0) { $0 + $1.currentStreak }
-                            StatRow(title: "Total Streak", value: "\(totalStreak)")
-                        }
-                        .padding()
-                        .background(Color.cardBackground(for: colorScheme))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .padding(.horizontal)
-                        
-                        Spacer()
-                    }
-                    .frame(width: min(280, geometry.size.width * 0.25))
-                    .background(Color.backgroundSecondary(for: colorScheme))
-                    
-                    // Main content - Habits grid/list
-                    ScrollView {
-                        LazyVGrid(columns: [
-                            GridItem(.flexible(), spacing: 16),
-                            GridItem(.flexible(), spacing: 16)
-                        ], spacing: 16) {
-                            ForEach(activeHabits) { habit in
-                                HabitCardView(habit: habit, date: today)
-                                    .onTapGesture {
-                                        selectedHabit = habit
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 16)], spacing: 16) {
+                                    ForEach(group.habits) { habit in
+                                        card(habit, snapshot: snapshots[habit.id])
                                     }
+                                }
                             }
                         }
-                        .padding()
+                        .padding(20)
                     }
-                    .background(Color.backgroundPrimary(for: colorScheme))
-                    .navigationTitle("All Habits")
-                    .toolbar {
-                        ToolbarItem(placement: .navigationBarTrailing) {
-                            Button(action: { showingAddHabit = true }) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.title2)
-                            }
-                            .tint(Color.accent(for: colorScheme))
-                        }
+                }
+                .background(Color.backgroundPrimary(for: colorScheme))
+                .navigationTitle(filter.title)
+                .searchable(text: $searchText, prompt: "Search habits")
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) { addButton }
+                }
+                .navigationDestination(for: UUID.self) { id in
+                    if let habit = habits.first(where: { $0.id == id }) {
+                        HabitDetailScreen(habit: habit)
                     }
                 }
             }
-            .sheet(item: $selectedHabit) { habitEdit in
-                AddHabitView(habit: habitEdit)
-            }
-            .sheet(isPresented: $showingAddHabit) {
-                AddHabitView()
+        }
+    }
+
+    // MARK: Pieces
+
+    private func card(_ habit: Habit, snapshot: HabitSnapshot?) -> some View {
+        Button {
+            path.append(habit.id)
+        } label: {
+            HabitCollectionCard(habit: habit, snapshot: snapshot ?? HabitSnapshot(habit))
+        }
+        .buttonStyle(CardPressStyle())
+        .contextMenu { menuItems(habit) }
+        .accessibilityHint("Opens the habit's history")
+    }
+
+    @ViewBuilder
+    private func menuItems(_ habit: Habit) -> some View {
+        Button { editingHabit = habit } label: { Label("Edit", systemImage: "pencil") }
+        Button {
+            HabitManagement.duplicate(habit, context: modelContext)
+        } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+        Divider()
+        if habit.status == .paused {
+            Button { setStatus(.active, habit) } label: { Label("Resume", systemImage: "play.circle") }
+        } else if habit.isActiveStatus {
+            Button { setStatus(.paused, habit) } label: { Label("Pause", systemImage: "pause.circle") }
+        }
+        if habit.status == .archived || habit.status == .completed {
+            Button { setStatus(.active, habit) } label: { Label("Restore", systemImage: "arrow.uturn.backward.circle") }
+        } else {
+            Button { setStatus(.archived, habit) } label: { Label("Archive", systemImage: "archivebox") }
+        }
+        Divider()
+        Button(role: .destructive) { deletingHabit = habit } label: { Label("Delete…", systemImage: "trash") }
+    }
+
+    @ViewBuilder
+    private func trailingSwipe(_ habit: Habit) -> some View {
+        // No `role: .destructive`: that would animate the row away before the confirmation
+        Button { deletingHabit = habit } label: { Label("Delete", systemImage: "trash") }
+            .tint(.red)
+        if habit.status == .archived || habit.status == .completed {
+            Button { setStatus(.active, habit) } label: { Label("Restore", systemImage: "arrow.uturn.backward") }
+                .tint(Ink.fern.color)
+        } else {
+            Button { setStatus(.archived, habit) } label: { Label("Archive", systemImage: "archivebox") }
+                .tint(Ink.slate.color)
+        }
+        Button { editingHabit = habit } label: { Label("Edit", systemImage: "pencil") }
+            .tint(Ink.teal.color)
+    }
+
+    @ViewBuilder
+    private func leadingSwipe(_ habit: Habit) -> some View {
+        if habit.status == .paused {
+            Button { setStatus(.active, habit) } label: { Label("Resume", systemImage: "play.fill") }
+                .tint(Ink.fern.color)
+        } else if habit.isActiveStatus {
+            Button { setStatus(.paused, habit) } label: { Label("Pause", systemImage: "pause.fill") }
+                .tint(Ink.marigold.color)
+        }
+    }
+
+    private func setStatus(_ status: HabitStatus, _ habit: Habit) {
+        withAnimation(.snappy) {
+            HabitManagement.setStatus(status, for: habit, context: modelContext)
+        }
+    }
+
+    private func summaryStrip(_ snapshots: [UUID: HabitSnapshot], vertical: Bool = false) -> some View {
+        let active = habits.filter(\.isActiveStatus)
+        let best = active.max { $0.currentStreak < $1.currentStreak }
+        let week = weekRate(active, snapshots)
+        let tiles = Group {
+            HabitStatTile(value: "\(active.count)", label: "Active habits", icon: "square.stack.fill", tint: Color.accent)
+            HabitStatTile(value: "\(best?.currentStreak ?? 0)",
+                          label: best.map { $0.currentStreak > 0 ? "Top streak · \($0.name)" : "Top streak" } ?? "Top streak",
+                          icon: "flame.fill", tint: .orange)
+            HabitStatTile(value: week.map { "\(Int(($0 * 100).rounded()))%" } ?? "–",
+                          label: "Done this week", icon: "chart.bar.fill", tint: Ink.fern.color)
+        }
+        return Group {
+            if vertical {
+                VStack(spacing: 8) { tiles }
+            } else {
+                HStack(spacing: 8) { tiles }
             }
         }
     }
-}
 
-struct StatRow: View {
-    let title: String
-    let value: String
-    
-    var body: some View {
-        HStack {
-            Text(title)
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-            Spacer()
-            Text(value)
-                .font(.headline)
-                .foregroundColor(.accent)
+    /// Done ÷ scheduled for active habits, from the start of this week to today.
+    private func weekRate(_ active: [Habit], _ snapshots: [UUID: HabitSnapshot]) -> Double? {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return nil }
+        var scheduled = 0, done = 0
+        var day = weekStart
+        while day <= today {
+            for habit in active where habit.isOnSchedule(day) {
+                scheduled += 1
+                if snapshots[habit.id]?.doneDays.contains(day) == true { done += 1 }
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return scheduled > 0 ? Double(done) / Double(scheduled) : nil
+    }
+
+    private var filterPicker: some View {
+        Picker("Show", selection: $filter.animation(.snappy)) {
+            ForEach(HabitListFilter.allCases) { item in
+                Text("\(item.title) \(count(item))").tag(item)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private func sectionHeader(_ category: HabitCategory, count: Int) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: category.icon)
+            Text(category.displayName.uppercased())
+            Text("\(count)").foregroundStyle(.tertiary)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Color.textSecondary(for: colorScheme))
+        .padding(.top, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func icon(for filter: HabitListFilter) -> String {
+        switch filter {
+        case .active: "checkmark.circle"
+        case .paused: "pause.circle"
+        case .archived: "archivebox"
         }
     }
-}
 
-struct HabitCardView: View {
-    let habit: Habit
-    let date: Date
-    @Environment(\.colorScheme) private var colorScheme
-    
-    var body: some View {
+    // MARK: Toolbar
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        if editMode.isEditing {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { withAnimation { editMode = .inactive } }
+            }
+        } else {
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    Picker("Group by", selection: $grouping) {
+                        ForEach(HabitListGrouping.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    Picker("Sort by", selection: $sort) {
+                        ForEach(HabitListSort.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.menu)
+                    Divider()
+                    Button {
+                        sort = .custom
+                        searchText = ""
+                        withAnimation { editMode = .active }
+                    } label: {
+                        Label("Reorder Habits", systemImage: "arrow.up.arrow.down")
+                    }
+                } label: {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityLabel("Group, sort and reorder")
+            }
+            ToolbarItem(placement: .primaryAction) { addButton }
+        }
+    }
+
+    private var addButton: some View {
+        Button { showingAddHabit = true } label: {
+            Image(systemName: "plus.circle.fill").font(.title2)
+        }
+        .tint(Color.accent(for: colorScheme))
+        .accessibilityLabel("Add habit")
+    }
+
+    // MARK: Empty states
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if !searchText.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else if habits.isEmpty {
+            starterSuggestions
+        } else {
+            switch filter {
+            case .active:
+                ContentUnavailableView("No active habits", systemImage: "checkmark.circle",
+                                       description: Text("Resume a paused habit or add a new one with +."))
+            case .paused:
+                ContentUnavailableView("No paused habits", systemImage: "pause.circle",
+                                       description: Text("Taking a break? Swipe right on a habit to pause it. It leaves Home and stops reminding you, and keeps its history."))
+            case .archived:
+                ContentUnavailableView("No archived habits", systemImage: "archivebox",
+                                       description: Text("Archive habits you've finished with. They're kept for your records and can be restored any time."))
+            }
+        }
+    }
+
+    private var starterSuggestions: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                ZStack {
-                    Circle()
-                        .fill(habit.swiftUIColor.opacity(0.2))
-                        .frame(width: 50, height: 50)
-                    
-                    Image(systemName: habit.icon)
-                        .foregroundColor(habit.swiftUIColor)
-                        .font(.title3)
+            Text("Start with one of these")
+                .font(.title3.bold())
+            Text("Tap + to add it. You can change anything later.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            ForEach(StarterHabit.all.prefix(6)) { starter in
+                HStack(spacing: 12) {
+                    HabitIconTile(icon: starter.icon, color: Color(hex: starter.colorHex), size: 40)
+                    VStack(alignment: .leading) {
+                        Text(starter.name).font(.headline)
+                        Text(starter.detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        withAnimation {
+                            modelContext.insert(starter.makeHabit())
+                            try? modelContext.save()
+                        }
+                    } label: {
+                        Image(systemName: "plus.circle.fill").font(.title2)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accent)
+                    .accessibilityLabel("Add \(starter.name)")
                 }
-                
-                Spacer()
-                
-                if HabitUtils.isCompleted(habit: habit, date: date) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
-                        .font(.title3)
-                }
+                .padding(10)
+                .background(Color.cardBackground(for: colorScheme), in: RoundedRectangle(cornerRadius: 14))
             }
-            
-            Text(habit.name)
-                .font(.headline)
-                .foregroundColor(Color.textPrimary(for: colorScheme))
-                .lineLimit(2)
-            
-            HStack {
-                Label("\(habit.currentStreak)", systemImage: "flame.fill")
-                    .font(.caption)
-                    .foregroundColor(.orange)
-                
-                Spacer()
-                
-                if let unit = habit.unit {
-                    Text("\(habit.targetValue) \(unit)")
-                        .font(.caption)
-                        .foregroundColor(Color.textSecondary(for: colorScheme))
-                }
-            }
+            Button("Create your own") { showingAddHabit = true }
+                .buttonStyle(.borderedProminent)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
         }
-        .padding()
-        .background(Color.cardBackground(for: colorScheme))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .padding(.vertical, 8)
     }
 }
 
+/// Slight shrink on press, so a card feels tappable without a list highlight.
+private struct CardPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
 
 #Preview {
-    AllHabitScreen()        .modelContainer(ModelContainer.previewContainer())
-
+    AllHabitScreen()
+        .modelContainer(ModelContainer.previewContainer())
 }

@@ -12,15 +12,25 @@ struct DailyHabitsScreen: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // Animated so a habit glides from "To do" into "Completed" when it's checked off.
     @Query(sort: [SortDescriptor(\Habit.name, order: .forward),
-                 SortDescriptor(\Habit.createdAt, order: .reverse)])
+                 SortDescriptor(\Habit.createdAt, order: .reverse)],
+           animation: .snappy(duration: 0.3))
     private var habits: [Habit]
+    @Query private var moods: [Mood]
     
     @State private var showingAddHabit = false
-    @State private var showPomodoroScreen = false
+    @State private var showingSettings = false
     @State private var selectedDate = Date()
+    private var router = AppRouter.shared
     
     private var today: Date { Date() }
+
+    /// Short, interruptible change when moving between days; none with Reduce Motion.
+    private var dayChangeAnimation: Animation? {
+        reduceMotion ? nil : .snappy(duration: 0.25)
+    }
     private let calendar = Calendar.current
     
     private var isIPad: Bool {
@@ -49,9 +59,16 @@ struct DailyHabitsScreen: View {
     }
     
     private var incompleteHabitsForSelectedDate: [Habit] {
-        habitsForSelectedDate.filter { habit in
+        let incomplete = habitsForSelectedDate.filter { habit in
             !isCompletedForDate(habit, date: selectedDate)
         }
+        // On a heavy (dusky or rainy) day, the habits you usually manage come first: an easy win to start
+        guard isEasiestFirst else { return incomplete }
+        return incomplete.sorted { $0.completionRate > $1.completionRate }
+    }
+
+    private var isEasiestFirst: Bool {
+        isSelectedDateToday && (moodForSelectedDate?.moodType.weather.isLow ?? false)
     }
     
     private var isSelectedDateToday: Bool {
@@ -68,6 +85,22 @@ struct DailyHabitsScreen: View {
         }
     }
     
+    /// Large title: the day being shown, e.g. "Friday, Dec 5".
+    private var titleText: String {
+        selectedDate.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+    }
+
+    /// Small label between the arrows: "Today", "Yesterday" or "3 days ago". Tapping it returns to today.
+    private var relativeDayText: String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: selectedDate),
+                                           to: calendar.startOfDay(for: today)).day ?? 0
+        switch days {
+        case 0: return "Today"
+        case 1: return "Yesterday"
+        default: return "\(days) days ago"
+        }
+    }
+
     var body: some View {
         NavigationStack {
             if isIPad {
@@ -76,10 +109,71 @@ struct DailyHabitsScreen: View {
                 iPhoneLayout
             }
         }
+        // Add Habit floats at the bottom-right, just above the tab bar
+        .overlay(alignment: .bottomTrailing) {
+            addHabitButton
+                .padding(.trailing, 20)
+                .padding(.bottom, 8)
+        }
+        .sensoryFeedback(.selection, trigger: calendar.startOfDay(for: selectedDate))
+        #if DEBUG
+        // Debug builds: `-openSettings YES` opens Settings at launch (for design checks)
+        .task {
+            if UserDefaults.standard.bool(forKey: "openSettings") { showingSettings = true }
+        }
+        #endif
     }
-    
+
+    private var settingsButton: some View {
+        Button(action: { showingSettings = true }) {
+            Image(systemName: "gearshape")
+                .font(.title3)
+        }
+        .tint(.primary)
+        .accessibilityLabel("Settings")
+    }
+
+    private var addHabitButton: some View {
+        Button(action: { showingAddHabit = true }) {
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 58, height: 58)
+                .background(Color.accent(for: colorScheme).gradient, in: Circle())
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
+                .shadow(color: Color.accent(for: colorScheme).opacity(0.4), radius: 12, y: 6)
+                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Add habit")
+    }
+
+    private var moodForSelectedDate: Mood? {
+        moods.first { calendar.isDate($0.moodDate, inSameDayAs: selectedDate) }
+    }
+
+    /// The journal heading at the top of the day page.
+    private var dayCard: some View {
+        DayCardView(
+            date: selectedDate,
+            habits: habitsForSelectedDate.filter { $0.frequency != .weekly },
+            completedIDs: Set(completedHabitsForSelectedDate.map(\.id)),
+            mood: moodForSelectedDate,
+            isToday: isSelectedDateToday,
+            onMoodTap: { router.openMoodEntry() }
+        )
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+    }
+
     private var iPhoneLayout: some View {
+        ScrollViewReader { proxy in
         List {
+                Section {
+                    dayCard
+                }
+
                 // Weekly habits section (if any)
                 if hasWeeklyHabits {
                     Section {
@@ -87,7 +181,7 @@ struct DailyHabitsScreen: View {
                             WeeklyHabitRowView(habit: habit, today: selectedDate)
                         }
                     } header: {
-                        Text("This Week")
+                        Text("This week")
                     }
                 }
                 
@@ -99,7 +193,7 @@ struct DailyHabitsScreen: View {
                         }
                         .onDelete(perform: deleteHabits)
                     } header: {
-                        Text(dateHeaderText)
+                        Text(isEasiestFirst ? "To do · easiest first" : "To do")
                     }
                 }
                 
@@ -124,22 +218,27 @@ struct DailyHabitsScreen: View {
                         }
                         .onDelete(perform: deleteHabits)
                     } header: {
-                        Text("Other Habits")
+                        Text("Not scheduled today")
                     }
                 }
             }
-            .listRowSpacing(15) // Adds 12pt of space between every row
+            .simultaneousGesture(daySwipeGesture)
+            .transaction { if reduceMotion { $0.animation = nil } }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(Color.backgroundPrimary(for: colorScheme)          )
+            .background(JournalPalette.paper(colorScheme))
             
-            .navigationTitle("My Habits")
+            .navigationTitle(titleText)
+            .navigationBarTitleDisplayMode(.inline)
+            .contentMargins(.top, 0, for: .scrollContent)
+            .contentMargins(.bottom, 72, for: .scrollContent)
+            .listSectionSpacing(20)
             .toolbar {
                 ToolbarItemGroup(placement: .principal) {
                     HStack(spacing: 16) {
                         // Previous date button
                         Button(action: {
-                            withAnimation {
+                            withAnimation(dayChangeAnimation) {
                                 selectedDate = calendar.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate
                             }
                         }) {
@@ -151,26 +250,19 @@ struct DailyHabitsScreen: View {
                         // Date display
                         Button(action: {
                             // Reset to today on tap
-                            withAnimation {
+                            withAnimation(dayChangeAnimation) {
                                 selectedDate = today
                             }
                         }) {
-                            VStack(spacing: 2) {
-                                Text(dateHeaderText)
-                                    .font(.headline)
-                                    .foregroundColor(.primary)
-                                
-                                if !isSelectedDateToday {
-                                    Text("Tap to return to today")
-                                        .font(.caption2)
-                                        .foregroundColor(.secondary)
-                                }
-                            }
+                            Text(relativeDayText)
+                                .font(.headline)
+                                .foregroundColor(.primary)
+                                .contentTransition(.numericText())
                         }
                         
                         // Next date button
                         Button(action: {
-                            withAnimation {
+                            withAnimation(dayChangeAnimation) {
                                 selectedDate = calendar.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate
                             }
                         }) {
@@ -180,32 +272,23 @@ struct DailyHabitsScreen: View {
                         }
                         .disabled(calendar.isDate(selectedDate, inSameDayAs: today) || selectedDate > today)
                     }
+                    .accessibilityHint(isSelectedDateToday ? "" : "Tap the day to return to today")
                 }
                 
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: { showingAddHabit = true }) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
-                    }
-                    .tint(Color.accent(for: colorScheme))
-                    
+                    settingsButton
                 }
-                
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(action: { showPomodoroScreen = true }) {
-                        Image(systemName: "hourglass.circle")
-                            .font(.title2)
-                    }
-                    .tint(Color.accent(for: colorScheme))
-
-                }
-            }
-            .fullScreenCover(isPresented: $showPomodoroScreen){
-                PomodoroScreen()
             }
             .sheet(isPresented: $showingAddHabit) {
                 AddHabitView()
             }
+            .sheet(isPresented: $showingSettings) {
+                SettingsScreen()
+            }
+            .onChange(of: router.justAddedHabitID) { _, newID in
+                scrollToNewHabit(newID, proxy: proxy)
+            }
+        }
     }
     
     private var iPadLayout: some View {
@@ -222,7 +305,7 @@ struct DailyHabitsScreen: View {
                         
                         HStack(spacing: 16) {
                             Button(action: {
-                                withAnimation {
+                                withAnimation(dayChangeAnimation) {
                                     selectedDate = calendar.date(byAdding: .day, value: -1, to: selectedDate) ?? selectedDate
                                 }
                             }) {
@@ -235,7 +318,7 @@ struct DailyHabitsScreen: View {
                             }
                             
                             Button(action: {
-                                withAnimation {
+                                withAnimation(dayChangeAnimation) {
                                     selectedDate = today
                                 }
                             }) {
@@ -250,7 +333,7 @@ struct DailyHabitsScreen: View {
                             }
                             
                             Button(action: {
-                                withAnimation {
+                                withAnimation(dayChangeAnimation) {
                                     selectedDate = calendar.date(byAdding: .day, value: 1, to: selectedDate) ?? selectedDate
                                 }
                             }) {
@@ -290,7 +373,7 @@ struct DailyHabitsScreen: View {
                                 Spacer()
                                 Text("\(completedHabitsForSelectedDate.count)")
                                     .font(.headline)
-                                    .foregroundColor(.green)
+                                    .foregroundColor(Ink.fern.color)
                             }
                             
                             HStack {
@@ -322,7 +405,7 @@ struct DailyHabitsScreen: View {
                                 WeeklyHabitRowView(habit: habit, today: selectedDate)
                             }
                         } header: {
-                            Text("This Week")
+                            Text("This week")
                         }
                     }
                     
@@ -334,7 +417,7 @@ struct DailyHabitsScreen: View {
                             }
                             .onDelete(perform: deleteHabits)
                         } header: {
-                            Text(dateHeaderText)
+                            Text(isEasiestFirst ? "To do · easiest first" : "To do")
                         }
                     }
                     
@@ -359,42 +442,71 @@ struct DailyHabitsScreen: View {
                             }
                             .onDelete(perform: deleteHabits)
                         } header: {
-                            Text("Other Habits")
+                            Text("Not scheduled today")
                         }
                     }
                 }
-                .listRowSpacing(15)
+                .simultaneousGesture(daySwipeGesture)
+                .transaction { if reduceMotion { $0.animation = nil } }
                 .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
-                .background(Color.backgroundPrimary(for: colorScheme))
-                .navigationTitle("My Habits")
+                .contentMargins(.bottom, 72, for: .scrollContent)
+                .background(JournalPalette.paper(colorScheme))
+                .frame(maxWidth: .infinity)
+                .navigationTitle(titleText)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        Button(action: { showingAddHabit = true }) {
-                            Image(systemName: "plus.circle.fill")
-                                .font(.title2)
-                        }
-                        .tint(Color.accent(for: colorScheme))
-                    }
-                    
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button(action: { showPomodoroScreen = true }) {
-                            Image(systemName: "hourglass.circle")
-                                .font(.title2)
-                        }
-                        .tint(Color.accent(for: colorScheme))
+                        settingsButton
                     }
                 }
             }
+            .background(JournalPalette.paper(colorScheme))
         }
-        .fullScreenCover(isPresented: $showPomodoroScreen) {
-            PomodoroScreen()
-        }
+        .background(JournalPalette.paper(colorScheme))
         .sheet(isPresented: $showingAddHabit) {
             AddHabitView()
         }
+        .sheet(isPresented: $showingSettings) {
+            SettingsScreen()
+        }
     }
     
+    // MARK: - New habit
+
+    /// Brings a just-added habit into view (after the Add sheet closes) so its row can play its entrance.
+    private func scrollToNewHabit(_ id: UUID?, proxy: ScrollViewProxy) {
+        guard let id else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.35)) {
+                proxy.scrollTo(id, anchor: .center)
+            }
+        }
+    }
+
+    // MARK: - Day swipe navigation
+
+    /// Swipe right → previous day, swipe left → next day (never past today).
+    private var daySwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 40)
+            .onEnded { value in
+                let dx = value.translation.width
+                let dy = value.translation.height
+                // Only react to clearly horizontal swipes so vertical scrolling is unaffected
+                guard abs(dx) > 80, abs(dx) > abs(dy) * 2 else { return }
+                changeDay(by: dx < 0 ? 1 : -1)
+            }
+    }
+
+    private func changeDay(by days: Int) {
+        guard let newDate = calendar.date(byAdding: .day, value: days, to: selectedDate) else { return }
+        // Don't allow navigating into the future
+        if days > 0 && calendar.startOfDay(for: newDate) > calendar.startOfDay(for: today) { return }
+        withAnimation(dayChangeAnimation) {
+            selectedDate = newDate
+        }
+    }
+
     private func isScheduledThisWeek(_ habit: Habit) -> Bool {
         let weekStart = calendar.dateInterval(of: .weekOfYear, for: selectedDate)?.start ?? selectedDate
         

@@ -366,7 +366,7 @@ extension Int {
     }
 }
  
-// Extension for TimerManager to use the new formatting
+// Extension for TimerViewModel to use the new formatting
 extension TimerViewModel {
     func getFormattedTime(for id: UUID, style: TimeFormatStyle = .full) -> String {
         let seconds = getTime(for: id)

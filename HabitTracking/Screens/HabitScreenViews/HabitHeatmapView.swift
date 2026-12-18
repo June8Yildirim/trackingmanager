@@ -9,44 +9,49 @@
 import SwiftUI
 import SwiftData
 
+/// The last seven days as a single strip of day ticks: filled in the habit's color when done,
+/// outlined for the day being shown.
 struct HabitHeatmapView: View {
     let habit: Habit
+    var endDate: Date = Date()
+    var cellSize: CGFloat = 12
+    var spacing: CGFloat = 4
     @Environment(\.colorScheme) private var colorScheme
-    
-    private var heatmapData: [Bool] {
-        let calendar = Calendar.current
-        let now = Date()
-        var data: [Bool] = []
-        
-        // Last 30 days
-        for dayOffset in -13...0 {
-            if let date = calendar.date(byAdding: .day, value: dayOffset, to: now) {
-                let dayStart = calendar.startOfDay(for: date)
-                let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-                
-                let isCompleted = (habit.completions ?? []).contains { completion in
-                    completion.status == .completed &&
-                    completion.date >= dayStart &&
-                    completion.date < dayEnd
-                }
-                
-                data.append(isCompleted)
-            }
-        }
-        
-        return data
+
+    private struct Day: Identifiable {
+        let id: Int
+        let date: Date
+        let isDone: Bool
     }
-    
+
+    private var days: [Day] {
+        let calendar = Calendar.current
+        let completedDays = Set((habit.completions ?? [])
+            .filter { $0.status == .completed }
+            .map { calendar.startOfDay(for: $0.date) })
+        let end = calendar.startOfDay(for: endDate)
+        return (-6...0).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: end) else { return nil }
+            return Day(id: offset, date: day, isDone: completedDays.contains(day))
+        }
+    }
+
     var body: some View {
-        let data = heatmapData
-        let columns = 7 // 7 days per week
-        
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: columns), spacing: 2) {
-            ForEach(0..<data.count, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(data[index] ? habit.swiftUIColor : Color.textSecondary(for: colorScheme).opacity(0.2))
-                    .frame(width: 8, height: 8)
+        let days = days
+        HStack(spacing: spacing) {
+            ForEach(days) { day in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(day.isDone ? habit.swiftUIColor : habit.swiftUIColor.opacity(0.15))
+                    .overlay {
+                        if day.id == 0 && !day.isDone {
+                            RoundedRectangle(cornerRadius: 3)
+                                .strokeBorder(habit.swiftUIColor.opacity(0.7), lineWidth: 1)
+                        }
+                    }
+                    .frame(width: cellSize, height: cellSize)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Done \(days.filter(\.isDone).count) of the last 7 days")
     }
 }

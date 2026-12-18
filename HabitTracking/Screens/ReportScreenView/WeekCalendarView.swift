@@ -61,16 +61,9 @@ struct WeekCalendarView: View {
             
             Spacer()
             
-            VStack(spacing: 4) {
-                Text(weekRangeText)
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundColor(Color.textPrimary(for: colorScheme))
-                
-                Text("Week View")
-                    .font(.caption)
-                    .foregroundColor(Color.textSecondary(for: colorScheme))
-            }
+            Text(weekRangeText)
+                .font(.system(.title3, design: .serif).weight(.medium))
+                .foregroundColor(Color.textPrimary(for: colorScheme))
             
             Spacer()
             
@@ -115,9 +108,12 @@ struct WeekCalendarView: View {
     
     private var habitsListView: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            LazyVGrid(columns: [
+                GridItem(.flexible(), spacing: 12),
+                GridItem(.flexible(), spacing: 12)
+            ], spacing: 12) {
                 ForEach(habits, id: \.id) { habit in
-                    WeekHabitRowView(
+                    WeekHabitCardView(
                         habit: habit,
                         weekDays: weekDays,
                         colorScheme: colorScheme,
@@ -126,6 +122,93 @@ struct WeekCalendarView: View {
                 }
             }
             .padding(.horizontal)
+        }
+    }
+}
+
+// MARK: - Week Habit Card View (for Grid)
+
+struct WeekHabitCardView: View {
+    let habit: Habit
+    let weekDays: [Date]
+    let colorScheme: ColorScheme
+    let isCompleted: (Habit, Date) -> Bool
+    
+    private var completedCount: Int {
+        weekDays.filter { isCompleted(habit, $0) }.count
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HabitCardHeader(habit: habit)
+
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(completedCount)")
+                    .font(.title2.weight(.medium).monospacedDigit())
+                    .foregroundColor(Color.textPrimary(for: colorScheme))
+                Text("of 7 days")
+                    .font(.caption)
+                    .foregroundColor(Color.textSecondary(for: colorScheme))
+                Spacer(minLength: 4)
+                HabitCardStreak(streak: habit.currentStreak)
+            }
+
+            // Days (single row)
+            HStack(spacing: 0) {
+                ForEach(Array(weekDays.enumerated()), id: \.offset) { _, date in
+                    CompactDayView(
+                        habit: habit,
+                        date: date,
+                        colorScheme: colorScheme,
+                        isCompleted: isCompleted(habit, date)
+                    )
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .identityCard(tint: habit.swiftUIColor)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(habit.name), \(completedCount) of 7 days")
+    }
+}
+
+// MARK: - Compact Day View
+
+struct CompactDayView: View {
+    let habit: Habit
+    let date: Date
+    let colorScheme: ColorScheme
+    let isCompleted: Bool
+    
+    private var dayLetter: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEEE" // Single letter day
+        return formatter.string(from: date)
+    }
+    
+    private var isToday: Bool { Calendar.current.isDateInToday(date) }
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 4) {
+            Text(dayLetter)
+                .font(.system(size: 10, weight: isToday ? .semibold : .regular))
+                .foregroundColor(isToday ? Color.textPrimary(for: colorScheme) : Color.textTertiary(for: colorScheme))
+
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(isCompleted ? habit.swiftUIColor : habit.swiftUIColor.opacity(0.14))
+                .frame(width: 16, height: 16)
+                .overlay {
+                    if isToday && !isCompleted {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .strokeBorder(habit.swiftUIColor.opacity(0.7), lineWidth: 1)
+                    }
+                }
+                .overlay(
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundColor(.white)
+                        .opacity(isCompleted ? 1 : 0)
+                )
         }
     }
 }

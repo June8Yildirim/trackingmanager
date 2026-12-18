@@ -12,80 +12,77 @@ import Charts
 struct MoodTrendChart: View {
     @Query(sort: \Mood.moodDate, order: .reverse) private var moods: [Mood]
     let period: ReportScreen.TimePeriod
-    
-    private var chartData: [(date: Date, value: Int)] {
-        let periodInterval = ReportViewUtils.getPeriodDates(for: period)
-        
-        return moods.filter { periodInterval.contains($0.moodDate) }
-            .sorted { $0.moodDate < $1.moodDate }
-            .map { mood -> (Date, Int) in
-                let value: Int = {
-                    switch mood.moodType.category {
-                    case .positive:
-                        switch mood.moodType {
-                        case .ecstatic, .excited: return 5
-                        case .happy, .loved, .proud, .grateful: return 4
-                        default: return 4
-                        }
-                    case .neutral:
-                        return 3
-                    case .negative:
-                        return 2
-                    }
-                }()
-                return (mood.moodDate, value)
-            }
+
+    private var points: [MoodInsights.DayPoint] {
+        MoodInsights(moods: moods, habits: [], period: ReportViewUtils.getPeriodDates(for: period)).points
     }
-    
+
     var body: some View {
-        if #available(iOS 16.0, *) {
-            Chart {
-                ForEach(chartData, id: \.date) { data in
-                    LineMark(
-                        x: .value("Date", data.date),
-                        y: .value("Mood", data.value)
-                    )
-                    .foregroundStyle(.pink)
-                    .interpolationMethod(.catmullRom)
-                    
-                    PointMark(
-                        x: .value("Date", data.date),
-                        y: .value("Mood", data.value)
-                    )
-                    .foregroundStyle(.pink)
+        let points = points
+        let hasNotes = points.contains { $0.noteScore != nil }
+
+        VStack(alignment: .leading, spacing: 8) {
+            if points.isEmpty {
+                Text("No moods logged in this period yet")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Chart {
+                    ForEach(points) { point in
+                        LineMark(
+                            x: .value("Date", point.date, unit: .day),
+                            y: .value("Score", point.moodScore),
+                            series: .value("Series", "Mood")
+                        )
+                        .foregroundStyle(by: .value("Series", "Mood"))
+                        .interpolationMethod(.catmullRom)
+
+                        PointMark(
+                            x: .value("Date", point.date, unit: .day),
+                            y: .value("Score", point.moodScore)
+                        )
+                        .foregroundStyle(by: .value("Series", "Mood"))
+                    }
+
+                    ForEach(points.filter { $0.noteScore != nil }) { point in
+                        LineMark(
+                            x: .value("Date", point.date, unit: .day),
+                            y: .value("Score", point.noteScore ?? 3),
+                            series: .value("Series", "Notes")
+                        )
+                        .foregroundStyle(by: .value("Series", "Notes"))
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                        .interpolationMethod(.catmullRom)
+                    }
                 }
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: [1, 2, 3, 4, 5]) { value in
-                    AxisGridLine()
-                    AxisValueLabel {
-                        if let intValue = value.as(Int.self) {
-                            let emoji: String = {
-                                switch intValue {
-                                case 5: return "😄"
-                                case 4: return "😊"
-                                case 3: return "😐"
-                                case 2: return "😔"
-                                default: return "😢"
-                                }
-                            }()
-                            Text(emoji)
+                .chartForegroundStyleScale([
+                    // The mood line leads in the accent; the notes line sits behind it in grey.
+                    "Mood": Color.accent,
+                    "Notes": Color.gray.opacity(0.5)
+                ])
+                .chartLegend(hasNotes ? .visible : .hidden)
+                .chartYScale(domain: 0.5...5.5)
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: [1, 2, 3, 4, 5]) { value in
+                        AxisGridLine()
+                        AxisValueLabel {
+                            if let intValue = value.as(Int.self) {
+                                Text(MoodType.emoji(forScore: Double(intValue)))
+                            }
                         }
                     }
                 }
-            }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: period == .week ? .day : period == .month ? .day : .month)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month().day())
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: period == .year ? .month : .day,
+                                              count: period == .month ? 5 : 1)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: period == .year
+                                       ? .dateTime.month(.abbreviated)
+                                       : .dateTime.month().day())
+                    }
                 }
-            }
-        } else {
-            VStack {
-                Text("Chart requires iOS 16+")
-                    .foregroundColor(.secondary)
             }
         }
     }
 }
-

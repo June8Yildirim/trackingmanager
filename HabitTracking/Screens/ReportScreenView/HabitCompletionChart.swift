@@ -62,44 +62,37 @@ struct HabitCompletionChart: View {
     }
     
     var body: some View {
-        if #available(iOS 16.0, *) {
-            Chart {
-                ForEach(chartData, id: \.day) { data in
-                    LineMark(
-                        x: .value("Day", data.day, unit: .day),
-                        y: .value("Completions", data.count)
+        Chart {
+            ForEach(chartData, id: \.day) { data in
+                LineMark(
+                    x: .value("Day", data.day, unit: .day),
+                    y: .value("Completions", data.count)
+                )
+                .foregroundStyle(Color.accent)
+                .interpolationMethod(.catmullRom)
+                
+                AreaMark(
+                    x: .value("Day", data.day, unit: .day),
+                    y: .value("Completions", data.count)
+                )
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color.accent.opacity(0.2), Color.accent.opacity(0.0)],
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
-                    .foregroundStyle(.blue)
-                    .interpolationMethod(.catmullRom)
-                    
-                    AreaMark(
-                        x: .value("Day", data.day, unit: .day),
-                        y: .value("Completions", data.count)
-                    )
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.blue.opacity(0.3), .blue.opacity(0.0)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .interpolationMethod(.catmullRom)
-                }
+                )
+                .interpolationMethod(.catmullRom)
             }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: period == .week ? .day : period == .month ? .day : .month)) { _ in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month().day())
-                }
+        }
+        .chartXAxis {
+            AxisMarks(values: .stride(by: period == .week ? .day : period == .month ? .day : .month)) { _ in
+                AxisGridLine()
+                AxisValueLabel(format: .dateTime.month().day())
             }
-            .onAppear {
-                updateChartCache()
-            }
-        } else {
-            VStack {
-                Text("Chart requires iOS 16+")
-                    .foregroundColor(Color.textSecondary(for: colorScheme))
-            }
+        }
+        .onAppear {
+            updateChartCache()
         }
     }
     

@@ -8,31 +8,20 @@ import SwiftData
 import SwiftUI
 
 extension ModelContainer {
+    /// The one container the app uses — shared by the UI, background tasks, notifications and Siri/Shortcuts,
+    /// so the store is never opened twice with CloudKit in the same process.
+    static let shared: ModelContainer = habitTrackerContainer
+
     static var habitTrackerContainer: ModelContainer {
-        let schema = Schema([
-            Habit.self,
-            HabitCompletion.self,
-            HabitActivation.self,
-//            HabitSkipping.self,
-//            HabitReminder.self,
-//            HabitMilestone.self,
-            HabitTag.self,
-            Mood.self,
-            EmojiItem.self,
-            HabitTemplate.self
-        ])
-
-        let configuration = ModelConfiguration(
-            schema: schema,
-            isStoredInMemoryOnly: false,
-            cloudKitDatabase: .automatic
-        )
-
+        // Previews get a throwaway in-memory store; opening the real CloudKit store there
+        // fails and the fatalError below would leave the canvas blank.
+        if SharedStore.isRunningForPreviews {
+            return try! ModelContainer(for: SharedStore.schema,
+                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        }
         do {
-            return try ModelContainer(
-                for: schema,
-                configurations: [configuration]
-            )
+            // Store lives in the App Group so the widget can share it; syncs via CloudKit
+            return try SharedStore.makeContainer(cloudKit: true)
         } catch {
             let errorMessage = """
             Failed to create ModelContainer.

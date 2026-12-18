@@ -64,13 +64,6 @@ struct RepositoryHabitCard: View {
         }
         let completionDates = Set(relevantCompletions.map { calendar.startOfDay(for: $0.date) })
         
-        print("🔍 RepositoryHabitCard.updateCache - \(habit.name):")
-        print("  Period: \(self.period)")
-        print("  Completed: \(completed), Expected: \(expected)")
-        print("  Total completions in habit: \((habit.completions ?? []).count)")
-        print("  Relevant completions: \(relevantCompletions.count)")
-        print("  Completion dates: \(completionDates.count)")
-        
         if self.period == .month {
             var grid: [Bool] = []
             let now = Date()
@@ -83,7 +76,6 @@ struct RepositoryHabitCard: View {
                 }
             }
             cachedGrid = grid
-            print("  Grid count: \(grid.count), Filled: \(grid.filter { $0 }.count)")
         } else if self.period == .year {
             var grid: [Bool] = []
             let now = Date()
@@ -103,7 +95,6 @@ struct RepositoryHabitCard: View {
                 currentDate = calendar.date(byAdding: .day, value: 7, to: currentDate) ?? currentDate
             }
             cachedGrid = grid
-            print("  Grid count: \(grid.count), Filled: \(grid.filter { $0 }.count)")
         } else {
             cachedGrid = []
         }
@@ -116,78 +107,142 @@ struct RepositoryHabitCard: View {
         let grid = completionGrid
         let columns = period == .month ? 7 : (period == .year ? 26 : 7)
         
-        let _ = {
-            print("🔍 RepositoryHabitCard Debug - \(habit.name):")
-            print("  📊 Period: \(period.rawValue)")
-            print("  ✅ Stats: completed=\(stats.completed), expected=\(stats.expected), rate=\(stats.rate)")
-            print("  📊 Grid count: \(grid.count)")
-            print("  📊 Grid filled squares: \(grid.filter { $0 }.count)")
-            print("  📊 Columns: \(columns)")
-        }()
+
         
-        return VStack(alignment: .leading, spacing: 1) {
-            // Header with icon and title
-            HStack(spacing: 2) {
-                Image(systemName: habit.icon)
-                    .foregroundColor(habit.swiftUIColor)
-                    .font(.title2)
-                    .frame(width: 32, height: 32)
-                
-                Text(habit.name)
-                    .font(.headline)
-                    .fontWeight(.semibold)
+        return VStack(alignment: .leading, spacing: 12) {
+            HabitCardHeader(habit: habit)
+
+            // The headline figure: days done this period
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(stats.completed)")
+                    .font(.title2.weight(.medium).monospacedDigit())
                     .foregroundColor(Color.textPrimary(for: colorScheme))
-                
-                Spacer()
+                Text(stats.expected > 0 ? "of \(stats.expected) days" : "days")
+                    .font(.caption)
+                    .foregroundColor(Color.textSecondary(for: colorScheme))
+                Spacer(minLength: 4)
+                HabitCardStreak(streak: habit.currentStreak)
             }
-            
-            // Stats row
-            HStack(spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
-                        .font(.subheadline)
-                    Text("\(stats.completed)")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundColor(Color.textPrimary(for: colorScheme))
-                }
-                
-                HStack(spacing: 6) {
-                    Image(systemName: "flame.fill")
-                        .foregroundColor(.orange)
-                        .font(.subheadline)
-                    Text("\(habit.currentStreak)")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundColor(Color.textPrimary(for: colorScheme))
-                }
-                
-                Spacer()
-            }
-            
-            // Completion grid (like heatmap calendar)
-            VStack(alignment: .leading, spacing: 6) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 4) {
-                    ForEach(0..<grid.count, id: \.self) { index in
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(grid[index] ? habit.swiftUIColor : Color.gray.opacity(colorScheme == .dark ? 0.3 : 0.2))
-                            .frame(width: 14, height: 14)
-                    }
+
+            // Completion grid (like a small heatmap)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: columns), spacing: 3) {
+                ForEach(0..<grid.count, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .fill(grid[index] ? habit.swiftUIColor : habit.swiftUIColor.opacity(0.14))
+                        .frame(height: 10)
                 }
             }
+            .accessibilityHidden(true)
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.backgroundPrimary(for: colorScheme))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.backgroundTertiaryColor(for: colorScheme), lineWidth: 1)
-        )
+        .identityCard(tint: habit.swiftUIColor)
+        .accessibilityElement(children: .combine)
         .onAppear {
             updateCache()
         }
+    }
+}
+
+// MARK: - Shared habit card look
+
+/// Header used by every habit card in Reports: the habit's icon in a tinted circle and its name.
+struct HabitCardHeader: View {
+    let habit: Habit
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: habit.icon)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(habit.swiftUIColor)
+                .frame(width: 28, height: 28)
+                .background(habit.swiftUIColor.opacity(0.15), in: Circle())
+            Text(habit.name)
+                .font(.subheadline.weight(.medium))
+                .foregroundColor(Color.textPrimary(for: colorScheme))
+                // Always two lines tall, so cards side by side line up
+                .lineLimit(2, reservesSpace: true)
+                .minimumScaleFactor(0.9)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// Quiet streak label, shown from 2 days up.
+struct HabitCardStreak: View {
+    let streak: Int
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if streak >= 2 {
+            Label("\(streak)", systemImage: "flame")
+                .font(.caption.monospacedDigit())
+                .foregroundColor(Color.textSecondary(for: colorScheme))
+                .labelStyle(.titleAndIcon)
+                .accessibilityLabel("\(streak) day streak")
+        }
+    }
+}
+
+private struct HabitCardModifier: ViewModifier {
+    let tint: Color
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 16)
+            .padding(.leading, 20)
+            .padding(.trailing, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(AppTheme.page(colorScheme))
+                    // The habit's ink along the leading edge, like a colored tab on a card
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(tint)
+                            .frame(width: 4)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(tint.opacity(colorScheme == .dark ? 0.35 : 0.22), lineWidth: 1)
+            }
+            // Soft lift off the paper in light mode; in dark mode the border does the work
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.07), radius: 10, x: 0, y: 4)
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.04), radius: 2, x: 0, y: 1)
+    }
+}
+
+extension View {
+    /// The shared card style: page surface, the card's color along the leading edge,
+    /// a faint border in that color and a soft shadow. Every card picks its own color
+    /// so cards are easy to tell apart at a glance.
+    func identityCard(tint: Color) -> some View {
+        modifier(HabitCardModifier(tint: tint))
+    }
+}
+
+/// Title row for non-habit cards: an icon in a tinted circle and the card's title.
+struct CardTitle: View {
+    let title: String
+    let icon: String
+    let tint: Color
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(tint)
+                .frame(width: 28, height: 28)
+                .background(tint.opacity(0.15), in: Circle())
+            Text(title)
+                .font(.headline)
+                .foregroundColor(Color.textPrimary(for: colorScheme))
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
