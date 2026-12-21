@@ -170,11 +170,19 @@
                         <li><strong>Duration</strong>: minutes toward a target (Read 20 minutes); works with the Focus timer</li>
                     </ul>
                 </li>
-                <li>Choose <strong>when</strong> in the day it belongs (Morning, Afternoon, Evening or Anytime) and how often (Daily, Weekly on chosen days, Monthly or Custom).</li>
+                <li>Choose <strong>how often</strong>:
+                    <ul>
+                        <li><strong>Daily</strong></li>
+                        <li><strong>Weekly</strong> or <strong>Custom</strong>: tap the day buttons. With no days picked, the habit shows every day.</li>
+                        <li><strong>Monthly</strong>: pick the day of the month. In shorter months a 29th, 30th or 31st falls on the last day.</li>
+                    </ul>
+                </li>
+                <li>Choose <strong>When</strong> it belongs in your day: Morning, Afternoon, Evening or Anytime.</li>
+                <li>Add <strong>Tags</strong> if you like (Work, Health…): type one or tap a suggestion. Use them to filter and group your habits.</li>
                 <li>Pick an icon and a color, and turn on <span class="ui">Remind me</span> if you'd like a notification.</li>
                 <li>Tap <span class="ui">Save</span>.</li>
             </ol>
-            <div class="tip">If you're signed in to iCloud, habits, check-ins and moods sync to your other iPhones and iPads automatically. No account or sign-up is needed.</div>
+            <div class="tip">If you're signed in to iCloud, habits, check-ins and moods sync to your other iPhones and iPads automatically. No account or sign-up is needed. If you ever see <em>"iCloud sync is paused"</em>, your data is still safe on the iPhone and syncing resumes on a later start.</div>
         </section>
 
         <!-- Home -->
@@ -185,13 +193,14 @@
                 <tr><th>Habit type</th><th>How to check it off</th></tr>
                 <tr><td>Yes/No</td><td>Tap the circle</td></tr>
                 <tr><td>Number</td><td>Tap the circle to add one; it fills as you go. Touch and hold for <em>Undo one</em>.</td></tr>
-                <tr><td>Duration</td><td>Tap ▶ to time it, or let the Focus timer add the minutes</td></tr>
+                <tr><td>Duration</td><td>Tap ▶ to time it, or let the Focus timer add the minutes. Minutes count for that day only.</td></tr>
             </table>
+            <p>Touch and hold the circle for more: <span class="ui">Undo one</span>, <span class="ui">Add Note</span> (a note and how it felt: 😣 🙁 😐 🙂 😄), <span class="ui">Skip This Day</span> / <span class="ui">Undo Skip</span>, and <span class="ui">Reset</span>.</p>
             <ul>
                 <li>Habits are grouped into <strong>This week</strong>, <strong>To do</strong>, <strong>Completed</strong> and <strong>Not scheduled today</strong>.</li>
                 <li>Use <span class="ui">‹ ›</span> or swipe to see earlier days and fill in check-ins you forgot. Tap <span class="ui">Today</span> to come back.</li>
                 <li>Finishing a habit shows a congratulations toast with confetti; finishing <em>everything</em> sets off fireworks.</li>
-                <li><strong>Streaks</strong> count the days in a row you did a habit. One missed day a week is covered by a <strong>streak freeze</strong> automatically.</li>
+                <li><strong>Streaks</strong> count the days in a row you did a habit. <strong>Skipped days</strong> don't break them, and one missed day a week is covered by a <strong>streak freeze</strong> automatically.</li>
             </ul>
         </section>
 
@@ -210,15 +219,24 @@
                     </ul>
                 </li>
                 <li><strong>Timed habits:</strong> tap ▶ to open the Focus timer for that habit.</li>
-                <li>Touch and hold a habit to edit it. Change a habit's band with its <strong>When</strong> setting.</li>
+                <li>Change a habit's band with its <strong>When</strong> setting.</li>
+                <li>When your habits have tags, chips like <span class="ui">All</span> <span class="ui">#Work</span> <span class="ui">#Health</span> appear under the date. Tap one to show only those habits.</li>
             </ul>
+            <h3>Touch and hold a habit</h3>
+            <table>
+                <tr><th>Menu item</th><th>What it does</th></tr>
+                <tr><td><span class="ui">Add Note</span></td><td>Add a short note and how it felt to today's check-in. It doesn't change whether the habit is done.</td></tr>
+                <tr><td><span class="ui">Skip Today</span></td><td>Take today off. The habit shows <em>Skipped</em> and your streak is safe. <span class="ui">Undo Skip</span> brings it back.</td></tr>
+                <tr><td><span class="ui">Skip Several Days…</span></td><td>Vacation mode: pick a start and end date and every scheduled day in between is skipped. Skipped days have no reminders and don't count as missed.</td></tr>
+                <tr><td><span class="ui">Edit Habit</span></td><td>Open the habit form</td></tr>
+            </table>
             <h3>All habits</h3>
             <p>Tap the stack button at the top of the Habits tab to manage everything:</p>
             <ul>
-                <li><strong>Active / Paused / Archived</strong>, search, group by category and sort.</li>
+                <li><strong>Active / Paused / Archived</strong>, tag chips, search (by name, category or tag), group by category or tag, and sort.</li>
                 <li>Swipe right to <strong>pause</strong>; swipe left to edit, archive or delete; touch and hold for more, including <strong>duplicate</strong>.</li>
                 <li><span class="ui">☰ → Reorder Habits</span> to drag habits into your own order.</li>
-                <li>Tap a habit for its <strong>details</strong>: streak ring, completion stats, a 12-month heatmap, a month calendar and recent notes.</li>
+                <li>Tap a habit for its <strong>details</strong>: tags, streak ring, completion stats, a 12-month heatmap and a month calendar (skipped days left blank), your notes with how each felt, <span class="ui">Add a Note for Today</span> and <span class="ui">Skip Several Days…</span>.</li>
             </ul>
             <div class="tip"><strong>Paused</strong> habits leave Home and stop reminding you. <strong>Archived</strong> habits are kept for your records. Deleting always asks first and offers <em>Archive instead</em>.</div>
         </section>
@@ -228,7 +246,7 @@
             <h2>Focus timer</h2>
             <ol>
                 <li>Set the time by dragging the rings on the dial, tapping a preset (5, 15, 25, 45, 60 min), or tapping the time to type it.</li>
-                <li>Optional: tap <span class="ui">Just a timer</span> to choose a timed habit. Your focus minutes are added to it.</li>
+                <li>Optional: tap <span class="ui">Just a timer</span> to choose a timed habit. Your focus minutes are added to it for that day.</li>
                 <li>Tap <span class="ui">▶</span>.</li>
             </ol>
             <h3>Timer or Pomodoro</h3>
@@ -272,6 +290,7 @@
                 <tr><td>Month</td><td>Change from last month, daily bars, each week of the month</td></tr>
                 <tr><td>Year</td><td>Month-by-month bars and each habit's last four months</td><td>Good days per month and what they have in common</td></tr>
             </table>
+            <p>Skipped days are marked with a "–" in the Habits reports; they aren't counted as missed or due.</p>
             <p>On iPhones with Apple Intelligence, the Mood report also includes a short written summary created <strong>on your device</strong>.</p>
         </section>
 
@@ -279,7 +298,7 @@
         <section id="widgets">
             <h2>Widgets, Siri &amp; Shortcuts</h2>
             <h3>Today's Habits widget</h3>
-            <p>Touch and hold the Home Screen → <span class="ui">Edit</span> → <span class="ui">Add Widget</span> → search <strong>Habitizer</strong>. It comes in small, medium and large sizes, and in Lock Screen versions. Check off habits right from the widget.</p>
+            <p>Touch and hold the Home Screen → <span class="ui">Edit</span> → <span class="ui">Add Widget</span> → search <strong>Habitizer</strong>. It comes in small, medium and large sizes, and in Lock Screen versions. Check off habits right from the widget; it updates as soon as you tap. Habits you skipped today don't appear.</p>
             <h3>Control Center</h3>
             <p>Swipe down → <span class="ui">＋</span> → <span class="ui">Add a Control</span> → <strong>Start Focus</strong>.</p>
             <h3>Siri</h3>
@@ -304,9 +323,9 @@
                 <li><strong>Reminders:</strong> daily mood check-in and the Sunday weekly recap. Habit reminders are set on each habit.</li>
                 <li><strong>Moods:</strong> create and edit your own moods.</li>
                 <li><strong>Focus timer:</strong> Pomodoro lengths, sounds, chime, music, keep screen awake.</li>
-                <li><strong>Your data:</strong> export a spreadsheet (CSV) of check-ins, or a full backup (JSON).</li>
+                <li><strong>Your data:</strong> export a spreadsheet (CSV) of check-ins with their status, notes, moods and tags, or a full backup (JSON).</li>
             </ul>
-            <div class="tip">Your data stays on your device and in your private iCloud. Habitizer has no accounts, ads or analytics. Read the <a href="index.html">privacy policy</a>.</div>
+            <div class="tip">Your data stays on your device and in your private iCloud. Habitizer has no accounts, ads or analytics; its only other connection is a once-a-day check with Apple's App Store for updates. Read the <a href="index.html">privacy policy</a>.</div>
         </section>
 
         <!-- FAQ -->
@@ -320,6 +339,16 @@
                 <p>Turn on iPhone Settings → Apps → Habitizer → Live Activities.</p></details>
             <details><summary>My streak reset.</summary>
                 <p>A streak counts days in a row. One missed day a week is covered by a streak freeze; a second miss ends it. Resuming a paused habit starts a new streak.</p></details>
+            <details><summary>I'm going on vacation (or I'm sick). Will I lose my streaks?</summary>
+                <p>Not if you skip the days. Touch and hold a habit → <em>Skip Today</em>, or <em>Skip Several Days…</em> to pick a date range. Skipped days don't break streaks, don't count as missed and have no reminders.</p></details>
+            <details><summary>My weekly habit shows up every day.</summary>
+                <p>It has no days picked. Edit the habit and tap the days it's due under Frequency.</p></details>
+            <details><summary>My timed habit isn't done even though I focused enough this week.</summary>
+                <p>Minutes count per day: a 20-minute habit is done when that day has 20 minutes. Earlier days don't carry over.</p></details>
+            <details><summary>The app said "iCloud sync is paused".</summary>
+                <p>Habitizer couldn't reach iCloud when it started. Everything is still saved on your iPhone and syncing resumes on a later start. Check you're signed in to iCloud and online.</p></details>
+            <details><summary>Where do my check-in notes go?</summary>
+                <p>On the habit's detail page (All habits → tap the habit → Notes), and in your CSV and JSON exports.</p></details>
             <details><summary>I can't import a song from Apple Music.</summary>
                 <p>Apple Music songs are copy-protected. Import your own audio files from Files or iCloud Drive instead.</p></details>
             <details><summary>How do I get my data out, or delete it?</summary>
@@ -327,7 +356,7 @@
         </section>
 
         <footer>
-            <p><strong>Habitizer</strong> · User Guide · Updated December 2026 · <a href="index.html">Privacy policy</a></p>
+            <p><strong>Habitizer</strong> · User Guide · Updated December 21, 2026 · <a href="index.html">Privacy policy</a></p>
         </footer>
     </main>
 </div>

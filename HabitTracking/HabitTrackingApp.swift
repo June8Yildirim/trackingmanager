@@ -76,6 +76,7 @@ struct HabitTrackingApp: App {
                         if UserDefaults.standard.bool(forKey: "debugCheckInSelfTest") {
                             CheckInSelfTest.run()
                         }
+                        AdDemo.run()
                         // Sample habits only in debug builds: never fabricated history for real users (audit M-01)
                         DataSeeder.shared.loadSampleDataIfNeeded(context: context)
                         #endif

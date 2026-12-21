@@ -26,16 +26,20 @@ chime, background music, keep screen awake, and notes.
 
 ## Your data
 
-- **Spreadsheet (CSV)**: one row per check-in, opens in Numbers, Excel or
-  Google Sheets.
-- **Full backup (JSON)**: habits, check-ins, moods and focus sessions.
+- **Spreadsheet (CSV)**: one row per check-in, including its status (done,
+  partly done or skipped), note, mood and the habit's tags. Opens in Numbers,
+  Excel or Google Sheets.
+- **Full backup (JSON)**: habits (with schedules and tags), check-ins, moods
+  and focus sessions.
 
 Both open the share sheet so you can save to Files, AirDrop or email them.
 
 ## Privacy
 
 Your data stays on your device and in your private iCloud. There are no
-accounts, ads or analytics. Read the full privacy policy on the App Store page.
+accounts, ads or analytics. The only other connection is a check, at most
+once a day, with Apple's App Store for a newer version. Read the full privacy
+policy on the App Store page.
 
 - **Stop syncing**: iPhone Settings → [your name] → iCloud → Habitizer.
 - **Delete everything**: delete the app; to also remove synced data, go to

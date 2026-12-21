@@ -1,7 +1,7 @@
 # Habitizer: iOS Privacy Documentation
 
 App version **4.3.2** · bundle `ca.yildirim.HabitTracking` · iOS 18.6+ · last
-reviewed 2026-12-18.
+reviewed 2026-12-21.
 
 This is the single source of truth for privacy on iOS: what the app stores,
 what to answer in App Store Connect, what the privacy manifests declare, which
@@ -39,8 +39,8 @@ than needed to serve the request):
   **private** CloudKit database. The developer cannot read it. Apple's guidance
   treats data that only the user can access in their own iCloud as not
   collected.
-- **App Store version check** sends only the app's public App Store ID and the
-  storefront country to `itunes.apple.com`. It contains no user data and is not
+- **App Store version check** (at most once a day) sends only the app's public
+  App Store ID and the storefront country to `itunes.apple.com`. It contains no user data and is not
   stored by the developer.
 - **On-device AI**, notifications, widgets and Live Activities all run locally.
 - **Exports and "Share with a friend"** only happen when the user chooses a
@@ -59,8 +59,8 @@ Tracking: **No**. Privacy policy URL: the hosted `index.html`. Also set it in
 
 | Data | Where it's stored | Synced via iCloud | Leaves the device |
 | --- | --- | --- | --- |
-| Habits (name, icon, color, schedule, target, When, reminder time, status, order) | SwiftData store in the App Group container | Yes, private DB | Only to the user's iCloud |
-| Check-ins (date, amount, status, notes, mood) | SwiftData | Yes | Only to the user's iCloud |
+| Habits (name, icon, color, tags, schedule, target, When, reminder time, status, order) | SwiftData store in the App Group container | Yes, private DB | Only to the user's iCloud |
+| Check-ins (date, amount, status incl. skipped days, note, "how it felt" mood 1–5) | SwiftData | Yes | Only to the user's iCloud |
 | Moods (mood, note, tags, custom mood emoji / name / color) | SwiftData | Yes | Only to the user's iCloud |
 | Custom moods (`EmojiItem`) | SwiftData | Yes | Only to the user's iCloud |
 | Focus sessions (times, length, habit, note) | `FocusHistory.json` on device | No | No |

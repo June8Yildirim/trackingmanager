@@ -14,9 +14,17 @@ Home is where you **do** your habits for the day.
 | --- | --- |
 | Yes/No | Tap the circle |
 | Number (e.g. glasses) | Tap the circle to add one; it fills as you go |
-| Duration (e.g. minutes) | Tap ▶ to time it with the Focus timer, or log it |
+| Duration (e.g. minutes) | Tap ▶ to time it; the minutes count for that day only |
 
 Each row shows a small strip of the last 7 days.
+
+**Touch and hold the circle** for more:
+
+- **Undo one** (number habits) and **Reset** (clears the day)
+- **Add Note**: a short note and how it felt (😣 🙁 😐 🙂 😄) for that day's
+  check-in. A small note icon appears next to the habit's name.
+- **Skip This Day** / **Undo Skip**: take a day off without breaking the
+  streak. A skipped habit shows **Skipped** under its name.
 
 When you finish a habit you get a **congratulations toast and confetti**.
 Finish **every** habit of the day and you get **fireworks**. Turn this off in
@@ -42,5 +50,8 @@ Finish **every** habit of the day and you get **fireworks**. Turn this off in
 
 ## Streaks
 
-A habit's streak counts the days in a row you completed it. If you miss one
-day, a **streak freeze** (one per week) keeps the streak alive automatically.
+A habit's streak counts the days in a row you completed it.
+
+- **Skipped days** don't break it (and don't count as missed).
+- If you miss one day without skipping it, a **streak freeze** (one per week)
+  keeps the streak alive automatically.

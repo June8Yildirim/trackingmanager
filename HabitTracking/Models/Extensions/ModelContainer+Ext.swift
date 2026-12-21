@@ -19,6 +19,10 @@ extension ModelContainer {
             return try! ModelContainer(for: SharedStore.schema,
                                        configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
+        #if DEBUG
+        // Ad recordings: clean sample habits in a throwaway store (see AdDemo)
+        if AdDemo.isActive { return AdDemo.makeContainer() }
+        #endif
         // Store lives in the App Group so the widget can share it; syncs via CloudKit.
         do {
             return try SharedStore.makeContainer(cloudKit: true)

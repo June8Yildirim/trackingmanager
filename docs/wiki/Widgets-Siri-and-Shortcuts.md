@@ -12,6 +12,8 @@ Small, medium and large sizes are available for the Home Screen, plus
 circular, rectangular and inline versions for the Lock Screen.
 
 Timed (duration) habits need the Focus timer, so they open the app instead.
+The widget updates as soon as you tap a habit in it. Habits you've skipped
+for today don't appear.
 
 ## Lock Screen focus timer
 

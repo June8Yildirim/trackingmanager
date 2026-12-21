@@ -406,6 +406,10 @@ final class FocusSession {
         let sound = FocusSoundPlayer.shared.notificationSound(settings.endSound)
         let reminders = intervalReminders()
         let expectedEnd = endDate
+        #if DEBUG
+        // Ad recordings: never pop the notification permission alert over the footage
+        if AdDemo.isActive { return }
+        #endif
         Task {
             let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
             // Skip if the timer was paused or restarted while permission was being asked for

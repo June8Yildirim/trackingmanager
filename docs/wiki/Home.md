@@ -13,7 +13,7 @@ tracking and reports. Everything stays on your iPhone and in your own iCloud.
 | Tab | What it's for | Guide |
 | --- | --- | --- |
 | Home | Do today's habits | [Today](Today.md) |
-| Habits | Create, organize and review all habits | [Habits](Habits.md) |
+| Habits | Your day in bands; notes, skip days, tags; manage all habits | [Habits](Habits.md) |
 | Focus | Pomodoro and focus timer | [Focus Timer](Focus-Timer.md) |
 | Mood | Log how your day felt | [Moods](Moods.md) |
 | Reports | Charts, calendars and insights | [Reports](Reports.md) |

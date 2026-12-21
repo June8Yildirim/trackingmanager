@@ -44,7 +44,9 @@ are copied into Habitizer and are deleted if you delete the app.
 
 ## After a session
 
-- Minutes are logged to the chosen habit.
+- Minutes are added to the chosen habit **for that day**. The habit counts as
+  done once that day's minutes reach its target; minutes from earlier days
+  don't carry over.
 - You can add a quick note: "What did you work on?"
 - **📊** (top-left) shows your focus stats: today, this week, streak and past
   sessions.

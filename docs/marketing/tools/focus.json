@@ -1,0 +1,5 @@
+{"source":"RAW_DIR/raw_focus.mov","icon":"./HabitTracking/Assets.xcassets/AppIcon.appiconset/ItunesArtwork@2x.png","segments":[{"start":4.4,"end":11.0},{"start":11.0,"end":15.4},{"start":20.0,"end":27.0}],
+ "captions":[{"from":0,"to":2.4,"text":"My phone finally helps me focus"},
+             {"from":2.4,"to":6.6,"text":"25 minutes. One habit. Go."},
+             {"from":6.6,"to":11.0,"text":"The timer follows you everywhere"},
+             {"from":11.0,"to":18,"text":"Then it makes you take a real break"}]}

@@ -1,0 +1,5 @@
+{"source":"RAW_DIR/raw_bands.mov","icon":"./HabitTracking/Assets.xcassets/AppIcon.appiconset/ItunesArtwork@2x.png","segments":[{"start":3.8,"end":18.0}],
+ "captions":[{"from":0,"to":2.4,"text":"A habit tracker that matches your day"},
+             {"from":2.4,"to":6.2,"text":"Morning, afternoon, evening"},
+             {"from":6.2,"to":8.7,"text":"Day or night"},
+             {"from":8.7,"to":14.2,"text":"See how your week is going"}]}
