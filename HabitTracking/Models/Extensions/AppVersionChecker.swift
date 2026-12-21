@@ -11,6 +11,11 @@ import SwiftUI
 import UIKit
 #endif
 
+/// The app's numeric App Store ID, in one place (used by the update check and Settings).
+enum AppStoreInfo {
+    static let id = "6757522855"
+}
+
 @MainActor
 @Observable
 class AppVersionChecker {
@@ -24,22 +29,30 @@ class AppVersionChecker {
 
     private var appStoreURL: URL?
 
-    // Replace with your numeric App Store ID (found in App Store Connect)
-    private let appStoreID = "6757522855"
+    private var appStoreID: String { AppStoreInfo.id }
+    /// Look the version up at most once a day.
+    private static let lastCheckKey = "appVersionChecker.lastCheck"
 
     private init() {
         currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
     }
 
     func checkForUpdates() async {
-        guard !isChecking, appStoreID != "6757522855" else { return }
+        guard !isChecking, !appStoreID.isEmpty else { return }
+        let defaults = UserDefaults.standard
+        if let last = defaults.object(forKey: Self.lastCheckKey) as? Date,
+           Date().timeIntervalSince(last) < 24 * 60 * 60, !isUpdateAvailable {
+            return
+        }
         isChecking = true
         defer { isChecking = false }
 
         do {
             let country = Locale.current.region?.identifier.lowercased() ?? "us"
-            let url = URL(string: "https://itunes.apple.com/lookup?id=\(appStoreID)&country=\(country)")!
-            let (data, _) = try await URLSession.shared.data(from: url)
+            guard let url = URL(string: "https://itunes.apple.com/lookup?id=\(appStoreID)&country=\(country)") else { return }
+            let (data, response) = try await URLSession.shared.data(from: url)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+            defaults.set(Date(), forKey: Self.lastCheckKey)
 
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let results = json["results"] as? [[String: Any]],
@@ -56,7 +69,7 @@ class AppVersionChecker {
     }
 
     func openAppStore() {
-        let url = appStoreURL ?? URL(string: "https://apps.apple.com/app/id\(appStoreID)")!
+        guard let url = appStoreURL ?? URL(string: "https://apps.apple.com/app/id\(appStoreID)") else { return }
         UIApplication.shared.open(url)
     }
 

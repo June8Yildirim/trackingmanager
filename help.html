@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="How to use Habitizer: habits, the focus timer, moods, reports, widgets and Siri.">
+    <title>Habitizer User Guide</title>
+    <style>
+        :root {
+            --paper: #f6f1e8;
+            --page: #fffdf9;
+            --ink: #2b2620;
+            --ink-2: #6b6358;
+            --rule: #e6ddcf;
+            --accent: #d9731c;
+            --soft: #fbefe2;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --paper: #15130f;
+                --page: #1e1b16;
+                --ink: #f1ebe2;
+                --ink-2: #b3a99b;
+                --rule: #352f27;
+                --accent: #f0913f;
+                --soft: #2b2218;
+            }
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.65;
+            color: var(--ink);
+            background: var(--paper);
+        }
+        .layout {
+            max-width: 1080px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 0;
+            min-height: 100vh;
+        }
+        nav.toc {
+            position: sticky;
+            top: 0;
+            align-self: start;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 32px 20px;
+            border-right: 1px solid var(--rule);
+        }
+        nav.toc .app { color: var(--accent); font-weight: 700; margin-bottom: 14px; display: block; text-decoration: none; }
+        nav.toc a { display: block; color: var(--ink-2); text-decoration: none; padding: 5px 8px; border-radius: 8px; font-size: 0.95em; }
+        nav.toc a:hover, nav.toc a:focus-visible { background: var(--soft); color: var(--ink); outline: none; }
+        main {
+            background: var(--page);
+            padding: 40px 44px 60px;
+        }
+        header { padding-bottom: 22px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+        h1 { font-size: 2.3em; line-height: 1.15; margin-bottom: 8px; }
+        .lead { color: var(--ink-2); font-size: 1.08em; }
+        h2 {
+            font-size: 1.5em;
+            margin: 44px 0 12px;
+            padding-top: 4px;
+        }
+        h3 { font-size: 1.08em; margin: 22px 0 8px; }
+        p { margin-bottom: 12px; }
+        ul, ol { margin: 0 0 14px 22px; }
+        li { margin-bottom: 6px; }
+        kbd, .ui {
+            font-family: inherit;
+            font-weight: 600;
+            background: var(--soft);
+            border: 1px solid var(--rule);
+            border-radius: 6px;
+            padding: 0 6px;
+            white-space: nowrap;
+        }
+        table { width: 100%; border-collapse: collapse; margin: 8px 0 18px; font-size: 0.96em; }
+        th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--rule); }
+        th { color: var(--ink-2); font-weight: 600; }
+        .tip {
+            background: var(--soft);
+            border-left: 4px solid var(--accent);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin: 12px 0 18px;
+        }
+        .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+        .tabs a {
+            display: block;
+            padding: 14px;
+            border: 1px solid var(--rule);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--ink);
+            background: var(--paper);
+        }
+        .tabs a strong { display: block; color: var(--accent); }
+        .tabs a span { color: var(--ink-2); font-size: 0.92em; }
+        details { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+        summary { cursor: pointer; font-weight: 600; }
+        details p { margin: 8px 0 2px; }
+        a { color: var(--accent); }
+        footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 0.9em; }
+        @media (max-width: 820px) {
+            .layout { grid-template-columns: 1fr; }
+            nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--rule); padding: 18px 20px; }
+            nav.toc a { display: inline-block; }
+            main { padding: 26px 20px 50px; }
+            h1 { font-size: 1.9em; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <nav class="toc" aria-label="Contents">
+        <a class="app" href="#top">Habitizer Guide</a>
+        <a href="#start">Getting started</a>
+        <a href="#home">Home (today)</a>
+        <a href="#habits">Habits</a>
+        <a href="#focus">Focus timer</a>
+        <a href="#moods">Moods</a>
+        <a href="#reports">Reports</a>
+        <a href="#widgets">Widgets, Siri &amp; Shortcuts</a>
+        <a href="#settings">Settings &amp; your data</a>
+        <a href="#faq">FAQ</a>
+        <a href="index.html">Privacy policy</a>
+    </nav>
+
+    <main id="top">
+        <header>
+            <h1>Habitizer User Guide</h1>
+            <p class="lead">Build habits with daily check-ins, a focus timer, mood tracking and reports. Everything stays on your iPhone and in your own iCloud.</p>
+        </header>
+
+        <div class="tabs" role="list">
+            <a role="listitem" href="#home"><strong>Home</strong><span>Check off today's habits</span></a>
+            <a role="listitem" href="#habits"><strong>Habits</strong><span>Your day in Morning, Afternoon and Evening</span></a>
+            <a role="listitem" href="#focus"><strong>Focus</strong><span>Pomodoro and focus timer</span></a>
+            <a role="listitem" href="#moods"><strong>Mood</strong><span>How your days felt</span></a>
+            <a role="listitem" href="#reports"><strong>Reports</strong><span>Week, month and year</span></a>
+        </div>
+
+        <!-- Getting started -->
+        <section id="start">
+            <h2>Getting started</h2>
+            <h3>The welcome tour</h3>
+            <p>The first time you open Habitizer, a short tour sets you up:</p>
+            <ol>
+                <li><strong>Goals:</strong> pick what you want to work on (Health, Fitness, Productivity, Learning, Mindfulness, Social, Creativity).</li>
+                <li><strong>Starter habits:</strong> three are picked for you. Tap to add or remove any.</li>
+                <li><strong>Reminders:</strong> choose a daily reminder time, or tap <span class="ui">Not now</span>.</li>
+            </ol>
+            <p>Tap <span class="ui">Skip</span> on any step to go straight to the app. You can replay the tour from <span class="ui">Settings → Show the welcome tour</span>.</p>
+
+            <h3>Add a habit</h3>
+            <ol>
+                <li>Tap the round orange <span class="ui">＋</span> on Home, or <span class="ui">＋</span> on the Habits tab.</li>
+                <li>Tap a card under <strong>Start from a template</strong> to fill everything in, or type your own name.</li>
+                <li>Choose a <strong>type</strong>:
+                    <ul>
+                        <li><strong>Yes/No</strong>: done or not done (Meditate)</li>
+                        <li><strong>Number</strong>: a count toward a target (8 glasses of water, 20 pages)</li>
+                        <li><strong>Duration</strong>: minutes toward a target (Read 20 minutes); works with the Focus timer</li>
+                    </ul>
+                </li>
+                <li>Choose <strong>when</strong> in the day it belongs (Morning, Afternoon, Evening or Anytime) and how often (Daily, Weekly on chosen days, Monthly or Custom).</li>
+                <li>Pick an icon and a color, and turn on <span class="ui">Remind me</span> if you'd like a notification.</li>
+                <li>Tap <span class="ui">Save</span>.</li>
+            </ol>
+            <div class="tip">If you're signed in to iCloud, habits, check-ins and moods sync to your other iPhones and iPads automatically. No account or sign-up is needed.</div>
+        </section>
+
+        <!-- Home -->
+        <section id="home">
+            <h2>Home (today)</h2>
+            <p>Home is where you <strong>do</strong> your habits for the day. At the top you'll see the date, a colored bar for each habit, "3 of 8 done", and a circle for today's mood.</p>
+            <table>
+                <tr><th>Habit type</th><th>How to check it off</th></tr>
+                <tr><td>Yes/No</td><td>Tap the circle</td></tr>
+                <tr><td>Number</td><td>Tap the circle to add one; it fills as you go. Touch and hold for <em>Undo one</em>.</td></tr>
+                <tr><td>Duration</td><td>Tap ▶ to time it, or let the Focus timer add the minutes</td></tr>
+            </table>
+            <ul>
+                <li>Habits are grouped into <strong>This week</strong>, <strong>To do</strong>, <strong>Completed</strong> and <strong>Not scheduled today</strong>.</li>
+                <li>Use <span class="ui">‹ ›</span> or swipe to see earlier days and fill in check-ins you forgot. Tap <span class="ui">Today</span> to come back.</li>
+                <li>Finishing a habit shows a congratulations toast with confetti; finishing <em>everything</em> sets off fireworks.</li>
+                <li><strong>Streaks</strong> count the days in a row you did a habit. One missed day a week is covered by a <strong>streak freeze</strong> automatically.</li>
+            </ul>
+        </section>
+
+        <!-- Habits -->
+        <section id="habits">
+            <h2>Habits</h2>
+            <p>The Habits tab shows today as bands of color: <strong>Morning</strong>, <strong>Afternoon</strong>, <strong>Evening</strong> and <strong>Anytime</strong>. A "Now" label marks the part of the day you're in.</p>
+            <ul>
+                <li><strong>Yes/No habits:</strong> tap the circle to check off.</li>
+                <li><strong>Counted habits:</strong>
+                    <ul>
+                        <li>Up to 8: tap the glasses (for drinks) or icons to fill them.</li>
+                        <li>9 to 30: use <span class="ui">−</span> and <span class="ui">＋</span> next to the segmented bar.</li>
+                        <li>Over 30: tap <span class="ui">+1</span> <span class="ui">+5</span> <span class="ui">+10</span>.</li>
+                        <li>Touch and hold the count ("12 of 20 pages") to type an exact amount.</li>
+                    </ul>
+                </li>
+                <li><strong>Timed habits:</strong> tap ▶ to open the Focus timer for that habit.</li>
+                <li>Touch and hold a habit to edit it. Change a habit's band with its <strong>When</strong> setting.</li>
+            </ul>
+            <h3>All habits</h3>
+            <p>Tap the stack button at the top of the Habits tab to manage everything:</p>
+            <ul>
+                <li><strong>Active / Paused / Archived</strong>, search, group by category and sort.</li>
+                <li>Swipe right to <strong>pause</strong>; swipe left to edit, archive or delete; touch and hold for more, including <strong>duplicate</strong>.</li>
+                <li><span class="ui">☰ → Reorder Habits</span> to drag habits into your own order.</li>
+                <li>Tap a habit for its <strong>details</strong>: streak ring, completion stats, a 12-month heatmap, a month calendar and recent notes.</li>
+            </ul>
+            <div class="tip"><strong>Paused</strong> habits leave Home and stop reminding you. <strong>Archived</strong> habits are kept for your records. Deleting always asks first and offers <em>Archive instead</em>.</div>
+        </section>
+
+        <!-- Focus -->
+        <section id="focus">
+            <h2>Focus timer</h2>
+            <ol>
+                <li>Set the time by dragging the rings on the dial, tapping a preset (5, 15, 25, 45, 60 min), or tapping the time to type it.</li>
+                <li>Optional: tap <span class="ui">Just a timer</span> to choose a timed habit. Your focus minutes are added to it.</li>
+                <li>Tap <span class="ui">▶</span>.</li>
+            </ol>
+            <h3>Timer or Pomodoro</h3>
+            <p><strong>Pomodoro</strong> runs focus rounds with short breaks and a long break after a set number of rounds. During a break the screen turns dark with a breathing guide, <span class="ui">Add 2 min</span> and <span class="ui">Start next round</span>.</p>
+            <h3>While it runs</h3>
+            <ul>
+                <li>A mini timer sits above the tab bar on other tabs; pause or return from it.</li>
+                <li>The Lock Screen and Dynamic Island show the time left with <span class="ui">Pause</span> and <span class="ui">End</span>.</li>
+                <li>A gentle chime plays every 30 minutes of focus (change it in Focus settings).</li>
+            </ul>
+            <h3>Your own background music</h3>
+            <ol>
+                <li><span class="ui">⚙︎ → Focus Timer → Background music → My music</span></li>
+                <li>Tap <span class="ui">Import audio files</span> and choose MP3, M4A, WAV or AAC files.</li>
+                <li>Pick one track to repeat, or <span class="ui">Play all in order</span>.</li>
+            </ol>
+            <p>Music keeps playing with the screen locked and mixes with other apps. Imported files stay on your device.</p>
+            <p>After a session you can add a quick note ("What did you work on?"), and the 📊 button shows your focus stats.</p>
+        </section>
+
+        <!-- Moods -->
+        <section id="moods">
+            <h2>Moods</h2>
+            <ol>
+                <li>Tap <span class="ui">＋</span> on the Mood tab, or the mood circle on Home.</li>
+                <li>Pick a mood, then optionally choose what the day was about (Sleep, Work, Family…) and write a note.</li>
+                <li>Save. Today's mood tints the app.</li>
+            </ol>
+            <h3>Make your own moods</h3>
+            <p>In the mood picker, tap <span class="ui">＋ New mood</span> (or <span class="ui">Settings → Moods</span>). Choose an emoji, a name, a color and a feeling (Positive, Neutral or Negative). Touch and hold your mood in the picker to edit it; changes show on every day you used it.</p>
+            <p>The calendar shows each day's mood. Tap a day for its note and tags.</p>
+        </section>
+
+        <!-- Reports -->
+        <section id="reports">
+            <h2>Reports</h2>
+            <p>Use the tabs on the left to choose <strong>Habits</strong> or <strong>Mood</strong>, and <strong>Week</strong>, <strong>Month</strong> or <strong>Year</strong>. Use <span class="ui">‹ ›</span> to look at earlier periods.</p>
+            <table>
+                <tr><th></th><th>Habits</th><th>Mood</th></tr>
+                <tr><td>Week</td><td>Done so far, daily bars, <em>Going well</em> and <em>Slipping</em> habits</td><td rowspan="2">Good, okay and low days; which habits go with your good days; summary, trend, tags and notes</td></tr>
+                <tr><td>Month</td><td>Change from last month, daily bars, each week of the month</td></tr>
+                <tr><td>Year</td><td>Month-by-month bars and each habit's last four months</td><td>Good days per month and what they have in common</td></tr>
+            </table>
+            <p>On iPhones with Apple Intelligence, the Mood report also includes a short written summary created <strong>on your device</strong>.</p>
+        </section>
+
+        <!-- Widgets -->
+        <section id="widgets">
+            <h2>Widgets, Siri &amp; Shortcuts</h2>
+            <h3>Today's Habits widget</h3>
+            <p>Touch and hold the Home Screen → <span class="ui">Edit</span> → <span class="ui">Add Widget</span> → search <strong>Habitizer</strong>. It comes in small, medium and large sizes, and in Lock Screen versions. Check off habits right from the widget.</p>
+            <h3>Control Center</h3>
+            <p>Swipe down → <span class="ui">＋</span> → <span class="ui">Add a Control</span> → <strong>Start Focus</strong>.</p>
+            <h3>Siri</h3>
+            <table>
+                <tr><th>Say</th><th>Does</th></tr>
+                <tr><td>"Log Water in Habitizer"</td><td>Checks off or adds one to a habit</td></tr>
+                <tr><td>"I'm feeling happy in Habitizer"</td><td>Logs today's mood</td></tr>
+                <tr><td>"How are my habits in Habitizer"</td><td>Tells you what's left today</td></tr>
+                <tr><td>"Start focus on Reading in Habitizer"</td><td>Starts a focus session for a habit</td></tr>
+                <tr><td>"Pause focus in Habitizer" / "End focus in Habitizer"</td><td>Controls the timer</td></tr>
+            </table>
+            <p>All of these are also in the <strong>Shortcuts</strong> app for automations. A Focus mode can start a session too: iPhone Settings → Focus → (a Focus) → Add Filter → Habitizer.</p>
+        </section>
+
+        <!-- Settings -->
+        <section id="settings">
+            <h2>Settings &amp; your data</h2>
+            <p>Open Settings with ⚙︎ on Home or Focus, or 🔔 on Mood and Reports.</p>
+            <ul>
+                <li><strong>Theme:</strong> tap or slide the knob on the preview card's corner to switch light and dark, or turn on <em>Match iPhone setting</em>.</li>
+                <li><strong>Celebrations:</strong> confetti and toasts on or off.</li>
+                <li><strong>Reminders:</strong> daily mood check-in and the Sunday weekly recap. Habit reminders are set on each habit.</li>
+                <li><strong>Moods:</strong> create and edit your own moods.</li>
+                <li><strong>Focus timer:</strong> Pomodoro lengths, sounds, chime, music, keep screen awake.</li>
+                <li><strong>Your data:</strong> export a spreadsheet (CSV) of check-ins, or a full backup (JSON).</li>
+            </ul>
+            <div class="tip">Your data stays on your device and in your private iCloud. Habitizer has no accounts, ads or analytics. Read the <a href="index.html">privacy policy</a>.</div>
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq">
+            <h2>FAQ</h2>
+            <details><summary>My habits don't appear on my other device.</summary>
+                <p>Use the same Apple Account on both, with iCloud turned on for Habitizer (iPhone Settings → your name → iCloud). Syncing can take a few minutes. Focus history and imported music don't sync.</p></details>
+            <details><summary>I'm not getting reminders.</summary>
+                <p>Check iPhone Settings → Apps → Habitizer → Notifications. Paused and archived habits don't remind, and a reminder is skipped if the habit is already done.</p></details>
+            <details><summary>The focus timer isn't on my Lock Screen.</summary>
+                <p>Turn on iPhone Settings → Apps → Habitizer → Live Activities.</p></details>
+            <details><summary>My streak reset.</summary>
+                <p>A streak counts days in a row. One missed day a week is covered by a streak freeze; a second miss ends it. Resuming a paused habit starts a new streak.</p></details>
+            <details><summary>I can't import a song from Apple Music.</summary>
+                <p>Apple Music songs are copy-protected. Import your own audio files from Files or iCloud Drive instead.</p></details>
+            <details><summary>How do I get my data out, or delete it?</summary>
+                <p>Export from Settings → Your data. To delete everything, delete the app; to remove synced data too, go to iPhone Settings → your name → iCloud → Manage Account Storage → Habitizer.</p></details>
+        </section>
+
+        <footer>
+            <p><strong>Habitizer</strong> · User Guide · Updated December 2026 · <a href="index.html">Privacy policy</a></p>
+        </footer>
+    </main>
+</div>
+</body>
+</html>

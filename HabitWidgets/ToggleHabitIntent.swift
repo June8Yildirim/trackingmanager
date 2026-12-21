@@ -31,6 +31,8 @@ struct ToggleHabitIntent: AppIntent {
             HabitActions.quickLog(habit)
             try context.save()
         }
+        // Redraw right away so the tap shows (audit H-04)
+        WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
 }

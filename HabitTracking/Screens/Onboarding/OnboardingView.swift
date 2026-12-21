@@ -22,6 +22,17 @@ struct StarterHabit: Identifiable, Hashable {
 
     var id: String { name }
 
+    /// The part of the day the template fits best, for the Habits tab's bands.
+    var timeOfDay: HabitTimeOfDay {
+        switch name {
+        case "Walk", "Stretch", "Meditate", "Take vitamins", "Yoga", "Breathe", "Eat a vegetable": .morning
+        case "Deep work", "Study", "Learn a language", "Strength training", "Exercise", "Tidy up": .afternoon
+        case "Read", "Journal", "Gratitude", "Plan tomorrow", "Sleep by 11 PM", "Floss", "Call a friend",
+             "Time with family", "Practice music", "Track spending", "Less screen time": .evening
+        default: .anytime
+        }
+    }
+
     var detail: String {
         switch type {
         case .boolean: "Every day"
@@ -33,6 +44,7 @@ struct StarterHabit: Identifiable, Hashable {
         let habit = Habit(name: name, category: category, frequency: .daily, type: type,
                           targetValue: target, unit: unit, colorHex: colorHex, icon: icon)
         habit.status = .active
+        habit.timeOfDay = timeOfDay
         return habit
     }
 

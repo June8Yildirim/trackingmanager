@@ -58,7 +58,6 @@ struct WeeklyHabitRowView: View {
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("fsadfasdfs")
                     Text(habit.name)
                         .font(.headline)
                         .foregroundColor(Color.textPrimary(for: colorScheme))
@@ -135,40 +134,7 @@ struct WeeklyHabitRowView: View {
     }
     
     private func toggleCompletion(for date: Date) {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: date)
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-        
-        let existingCompletion = (habit.completions ?? []).first { completion in
-            completion.status == .completed &&
-            completion.date >= dayStart &&
-            completion.date < dayEnd
-        }
-        
-        if let completion = existingCompletion {
-            // Remove completion
-            habit.completions?.removeAll { $0.id == completion.id }
-            habit.totalCompletions = max(0, habit.totalCompletions - 1)
-            habit.totalAttempts = max(0, habit.totalAttempts - 1)
-        } else {
-            // Add completion
-            let completion = HabitCompletion(
-                habit: habit,
-                date: date,
-                value: habit.type == .boolean ? 1 : habit.targetValue,
-                status: .completed,
-                notes: nil,
-                mood: nil
-            )
-            habit.completions?.append(completion)
-            habit.totalCompletions += 1
-            habit.totalAttempts += 1
-            if date >= dayStart && date < dayEnd && calendar.isDate(date, inSameDayAs: Date()) {
-                habit.lastCompletedDate = Date()
-            }
-        }
-        
-        habit.updateStreak()
+        HabitActions.toggleDone(habit, on: date)
         try? modelContext.save()
     }
 }

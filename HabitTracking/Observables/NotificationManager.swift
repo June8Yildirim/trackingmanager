@@ -29,8 +29,9 @@ final class NotificationManager: NSObject {
     static let doneAction = "HABIT_DONE"
     private static let habitIDKey = "habitID"
 
-    /// iOS keeps at most 64 pending notifications per app; leave room for the Pomodoro timer.
-    private static let notificationBudget = 60
+    /// iOS keeps at most 64 pending notifications per app. The Focus timer reserves its own slots
+    /// (`FocusSession.reservedNotificationSlots`); reminders use the rest, minus a small margin (audit M-02).
+    private static let notificationBudget = 64 - FocusSession.reservedNotificationSlots - 2
     private static let maxDaysAhead = 7
 
     // Mood check-in settings (shared with the Mood screen through @AppStorage)
@@ -158,17 +159,9 @@ final class NotificationManager: NSObject {
         return stored ?? Self.defaultMoodReminderMinutes
     }
 
-    /// Habits without a usable schedule (e.g. weekly with no days picked) get a daily reminder.
+    /// The same rule as the app and the widget (`Habit.isScheduledForDate`); skipped days get no reminder.
     private func isDue(_ habit: Habit, on day: Date) -> Bool {
-        switch habit.frequency {
-        case .weekly, .custom:
-            if (habit.customFrequencyDays ?? []).isEmpty { return true }
-        case .monthly:
-            if habit.monthlyDay == nil { return true }
-        case .daily:
-            break
-        }
-        return habit.isScheduledForDate(day)
+        habit.isScheduledForDate(day) && !HabitActions.isSkipped(habit, on: day)
     }
 
     private func hasMood(on day: Date, context: ModelContext) -> Bool {

@@ -58,7 +58,7 @@ struct MainTabView: View {
                         .tabBarSpace(showsFocusTimer: showsFocusAccessory)
                 }
                 Tab("Habits", systemImage: "square.stack", value: AppRouter.Tab.habits) {
-                    AllHabitScreen()
+                    DayBandsScreen()
                         .toolbar(.hidden, for: .tabBar)
                         .tabBarSpace(showsFocusTimer: showsFocusAccessory)
                 }

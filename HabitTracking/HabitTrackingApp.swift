@@ -20,6 +20,8 @@ struct HabitTrackingApp: App {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
     
     private static let backgroundTaskIdentifier = "ca.yildirim.HabitTracking.refresh"
+    /// Set when the store opened in a fallback mode at launch (see `StoreHealth`).
+    @State private var storeIssue = StoreHealth.issue
     
     init() {
         container = ModelContainer.shared
@@ -62,8 +64,39 @@ struct HabitTrackingApp: App {
                                 DataSeeder.shared.skipSampleData()
                             }
                         }
+                        // One time: recompute counters that older versions let drift (audit H-02)
+                        if !UserDefaults.standard.bool(forKey: "checkIns.reconciled.v1") {
+                            for habit in (try? context.fetch(FetchDescriptor<Habit>())) ?? [] {
+                                HabitActions.reconcile(habit)
+                            }
+                            try? context.save()
+                            UserDefaults.standard.set(true, forKey: "checkIns.reconciled.v1")
+                        }
+                        #if DEBUG
+                        if UserDefaults.standard.bool(forKey: "debugCheckInSelfTest") {
+                            CheckInSelfTest.run()
+                        }
+                        // Sample habits only in debug builds: never fabricated history for real users (audit M-01)
                         DataSeeder.shared.loadSampleDataIfNeeded(context: context)
+                        #endif
                     #if DEBUG
+                    // Debug builds: `-debugSeedMoods 60` fills the last N days with sample moods (for report checks)
+                    let seedDays = UserDefaults.standard.integer(forKey: "debugSeedMoods")
+                    if seedDays > 0 {
+                        let calendar = Calendar.current
+                        let existing = Set(((try? context.fetch(FetchDescriptor<Mood>())) ?? []).map { calendar.startOfDay(for: $0.moodDate) })
+                        let pool: [MoodType] = [.happy, .content, .excited, .neutral, .tired, .sad, .productive, .relaxed, .stressed, .grateful]
+                        let tagPool: [MoodTag] = [.sleep, .work, .exercise, .family, .friends, .rest]
+                        for offset in 1...seedDays {
+                            guard let day = calendar.date(byAdding: .day, value: -offset, to: calendar.startOfDay(for: Date())),
+                                  !existing.contains(day), offset % 5 != 0 else { continue }
+                            let mood = Mood(date: day, moodType: pool[(offset * 7) % pool.count],
+                                            note: ["Long walk, slept well", "Busy day at work", "Quiet evening reading", "Tired after training"][offset % 4])
+                            mood.tags = [tagPool[offset % tagPool.count]]
+                            context.insert(mood)
+                        }
+                        try? context.save()
+                    }
                     // Debug builds: `-debugLogMood happy` logs today's mood at launch (for trying mood colors)
                     if let raw = UserDefaults.standard.string(forKey: "debugLogMood"),
                        let moodType = MoodType(rawValue: raw) {
@@ -83,6 +116,12 @@ struct HabitTrackingApp: App {
                 }
                 .onOpenURL { url in
                     AppRouter.shared.handle(url: url)
+                }
+                .alert(storeIssue?.title ?? "", isPresented: .init(get: { storeIssue != nil },
+                                                                   set: { if !$0 { storeIssue = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(storeIssue?.message ?? "")
                 }
                 .onChange(of: scenePhase) { oldPhase, newPhase in
                     if newPhase == .background {

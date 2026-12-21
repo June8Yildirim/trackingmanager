@@ -21,12 +21,21 @@ struct AllHabitScreen: View {
     @AppStorage("habits.grouping") private var grouping = HabitListGrouping.category
     @State private var filter = HabitListFilter.active
     @State private var searchText = ""
+    @State private var selectedTag: String?
     @State private var editMode = EditMode.inactive
     @State private var path = NavigationPath()
 
     @State private var showingAddHabit = false
     @State private var editingHabit: Habit?
     @State private var deletingHabit: Habit?
+    @Environment(\.dismiss) private var dismiss
+
+    /// Shown as a sheet from the day bands: needs a way to close.
+    private let showsDoneButton: Bool
+
+    init(showsDoneButton: Bool = false) {
+        self.showsDoneButton = showsDoneButton
+    }
 
     var body: some View {
         let snapshots = Dictionary(uniqueKeysWithValues: habits.map { ($0.id, HabitSnapshot($0)) })
@@ -61,26 +70,46 @@ struct AllHabitScreen: View {
     private func visibleHabits(_ snapshots: [UUID: HabitSnapshot]) -> [Habit] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
         let matching = habits.filter { habit in
-            filter.includes(habit) && (query.isEmpty
+            filter.includes(habit) && habit.hasTag(selectedTag) && (query.isEmpty
                 || habit.name.localizedCaseInsensitiveContains(query)
-                || habit.category.displayName.localizedCaseInsensitiveContains(query))
+                || habit.category.displayName.localizedCaseInsensitiveContains(query)
+                || habit.tagList.contains { $0.localizedCaseInsensitiveContains(query) })
         }
         return HabitOrdering.sorted(matching, by: sort, snapshots: snapshots)
     }
 
-    private func sections(_ list: [Habit]) -> [(category: HabitCategory?, habits: [Habit])] {
-        guard grouping == .category else { return [(nil, list)] }
-        return HabitCategory.allCases.compactMap { category in
-            let items = list.filter { $0.category == category }
-            return items.isEmpty ? nil : (category, items)
+    private func sections(_ list: [Habit]) -> [HabitGroup] {
+        switch grouping {
+        case .none:
+            return [HabitGroup(id: "all", title: nil, icon: "", habits: list)]
+        case .category:
+            return HabitCategory.allCases.compactMap { category in
+                let items = list.filter { $0.category == category }
+                return items.isEmpty ? nil : HabitGroup(id: "c." + category.rawValue, title: category.displayName,
+                                                        icon: category.icon, habits: items)
+            }
+        case .tag:
+            // A habit with several tags shows under each of them
+            var groups = Habit.cleanTags(list.flatMap(\.tagList)).map { tag in
+                HabitGroup(id: "t." + tag.lowercased(), title: "#" + tag, icon: "tag",
+                           habits: list.filter { $0.hasTag(tag) })
+            }
+            let untagged = list.filter { $0.tagList.isEmpty }
+            if !untagged.isEmpty {
+                groups.append(HabitGroup(id: "t.none", title: "No tag", icon: "tag.slash", habits: untagged))
+            }
+            return groups
         }
     }
+
+    /// Every tag in use, for the filter chips.
+    private var allTags: [String] { Habit.cleanTags(habits.flatMap(\.tagList)) }
 
     private func count(_ filter: HabitListFilter) -> Int {
         habits.filter(filter.includes).count
     }
 
-    private var canReorder: Bool { sort == .custom && searchText.isEmpty }
+    private var canReorder: Bool { sort == .custom && searchText.isEmpty && grouping != .tag && selectedTag == nil }
 
     /// Applies a drag within one section, then numbers every visible habit in screen order.
     private func move(in section: [Habit], all sections: [[Habit]], from source: IndexSet, to destination: Int) {
@@ -116,7 +145,7 @@ struct AllHabitScreen: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } else {
-                    ForEach(grouped, id: \.category) { group in
+                    ForEach(grouped) { group in
                         Section {
                             ForEach(group.habits) { habit in
                                 card(habit, snapshot: snapshots[habit.id])
@@ -130,8 +159,8 @@ struct AllHabitScreen: View {
                                 move(in: group.habits, all: grouped.map(\.habits), from: source, to: destination)
                             } : nil)
                         } header: {
-                            if let category = group.category {
-                                sectionHeader(category, count: group.habits.count)
+                            if let title = group.title {
+                                sectionHeader(title, icon: group.icon, count: group.habits.count)
                             }
                         }
                     }
@@ -142,7 +171,7 @@ struct AllHabitScreen: View {
             .background(Color.backgroundPrimary(for: colorScheme))
             .environment(\.editMode, $editMode)
             .animation(.snappy, value: filter)
-            .navigationTitle("Habits")
+            .navigationTitle(showsDoneButton ? "All Habits" : "Habits")
             .searchable(text: $searchText, prompt: "Search habits")
             .toolbar { toolbar }
             .navigationDestination(for: UUID.self) { id in
@@ -197,9 +226,12 @@ struct AllHabitScreen: View {
                         emptyState.padding(.top, 60)
                     } else {
                         LazyVStack(alignment: .leading, spacing: 20, pinnedViews: []) {
-                            ForEach(sections(list), id: \.category) { group in
-                                if let category = group.category {
-                                    sectionHeader(category, count: group.habits.count)
+                            if !allTags.isEmpty {
+                                TagFilterBar(tags: allTags, selection: $selectedTag, ink: .accent)
+                            }
+                            ForEach(sections(list)) { group in
+                                if let title = group.title {
+                                    sectionHeader(title, icon: group.icon, count: group.habits.count)
                                 }
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 16)], spacing: 16) {
                                     ForEach(group.habits) { habit in
@@ -333,18 +365,23 @@ struct AllHabitScreen: View {
     }
 
     private var filterPicker: some View {
-        Picker("Show", selection: $filter.animation(.snappy)) {
-            ForEach(HabitListFilter.allCases) { item in
-                Text("\(item.title) \(count(item))").tag(item)
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Show", selection: $filter.animation(.snappy)) {
+                ForEach(HabitListFilter.allCases) { item in
+                    Text("\(item.title) \(count(item))").tag(item)
+                }
+            }
+            .pickerStyle(.segmented)
+            if !allTags.isEmpty {
+                TagFilterBar(tags: allTags, selection: $selectedTag.animation(.snappy), ink: .accent)
             }
         }
-        .pickerStyle(.segmented)
     }
 
-    private func sectionHeader(_ category: HabitCategory, count: Int) -> some View {
+    private func sectionHeader(_ title: String, icon: String, count: Int) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: category.icon)
-            Text(category.displayName.uppercased())
+            Image(systemName: icon)
+            Text(title.uppercased())
             Text("\(count)").foregroundStyle(.tertiary)
         }
         .font(.caption.weight(.semibold))
@@ -395,6 +432,11 @@ struct AllHabitScreen: View {
                 .accessibilityLabel("Group, sort and reorder")
             }
             ToolbarItem(placement: .primaryAction) { addButton }
+            if showsDoneButton {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
     }
 

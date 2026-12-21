@@ -27,6 +27,9 @@ struct HabitRowView: View {
     @State private var startDate: Date?
     @State private var lastSavedTime: Int? = nil // Add this to track the last saved value
     @State private var displayTime: Int? = nil // Add this to hold the display value
+    @State private var showingNote = false
+
+    private var isSkipped: Bool { HabitActions.isSkipped(habit, on: date) }
 
     private var isCompleted: Bool {
         HabitUtils.isCompleted(habit: habit, date: date)
@@ -49,15 +52,20 @@ struct HabitRowView: View {
         
         if isRunning {
             // While running: show live updating time
-            let completedSeconds = (habit.completedTime ?? 0) * 60
+            let completedSeconds = loggedMinutes * 60
             return completedSeconds + Int(elapsedTime)
         } else if let display = displayTime {
             // Just stopped: show the captured final value
             return display
         } else {
-            // Normal state: show stored completed time
-            return (habit.completedTime ?? 0) * 60
+            // Normal state: show the minutes logged on this day
+            return loggedMinutes * 60
         }
+    }
+
+    /// Minutes logged on the selected day (per day, never carried over from earlier days).
+    private var loggedMinutes: Int {
+        HabitActions.progress(habit, on: date).value
     }
     
     /// Gets the current progress value for the habit on the selected date
@@ -142,9 +150,13 @@ struct HabitRowView: View {
                 drawIn: ringDrawIn,
                 onTap: primaryAction,
                 onUndoOne: undoOneAction,
-                onReset: resetDay
+                onReset: resetDay,
+                onNote: { showingNote = true },
+                onSkip: toggleSkip,
+                isSkipped: isSkipped
             )
             .padding(.leading, -6)
+            .sheet(isPresented: $showingNote) { CheckInNoteSheet(habit: habit, date: date) }
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
@@ -154,10 +166,22 @@ struct HabitRowView: View {
                         .frame(width: 16)
                     Text(habit.name)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(isCompleted ? .secondary : .primary)
+                        .foregroundStyle(isCompleted || isSkipped ? .secondary : .primary)
                         .lineLimit(1)
+                    if HabitActions.completion(for: habit, on: date)?.hasContext == true {
+                        Image(systemName: "note.text")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Has a note")
+                    }
                 }
-                detailLine
+                if isSkipped {
+                    Text("Skipped")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                } else {
+                    detailLine
+                }
             }
 
             Spacer(minLength: 8)
@@ -180,21 +204,29 @@ struct HabitRowView: View {
     private var detailLine: some View {
         let showsProgress = habit.type != .boolean
         if showsProgress || showsStreak {
-            HStack(spacing: 8) {
-                if isDuration {
-                    InkProgressLine(fraction: progressFraction, ink: ink)
-                    progressText
-                } else if showsProgress {
-                    if habit.targetValue <= 12 {
+            // Whatever fits on one line: everything, then without the bar, then without the streak
+            ViewThatFits(in: .horizontal) {
+                detailRow(bar: true, streak: true)
+                detailRow(bar: false, streak: true)
+                detailRow(bar: false, streak: false)
+            }
+            .padding(.leading, 22)
+        }
+    }
+
+    private func detailRow(bar: Bool, streak: Bool) -> some View {
+        HStack(spacing: 8) {
+            if habit.type != .boolean {
+                if bar {
+                    if !isDuration && habit.targetValue <= 12 {
                         TallyMarks(value: currentProgressValue, target: habit.targetValue, ink: ink)
                     } else {
                         InkProgressLine(fraction: progressFraction, ink: ink)
                     }
-                    progressText
                 }
-                streakBadge
+                progressText
             }
-            .padding(.leading, 22)
+            if streak { streakBadge }
         }
     }
 
@@ -224,38 +256,24 @@ struct HabitRowView: View {
 
     /// Long-press "Undo one" for counted habits.
     private func undoOne() {
-        guard let completion = completionForDate, completion.value > 0 else { return }
-        let wasCompleted = completion.status == .completed
-        completion.value -= 1
-        if completion.value == 0 {
-            habit.completions?.removeAll { $0 === completion }
-            if wasCompleted { habit.totalAttempts = max(0, habit.totalAttempts - 1) }
-        } else {
-            completion.status = .partial
-        }
-        if wasCompleted {
-            habit.totalCompletions = max(0, habit.totalCompletions - 1)
-            habit.updateStreak()
-        }
-        habit.updatedAt = Date()
+        guard HabitActions.progress(habit, on: date).value > 0 else { return }
+        HabitActions.increment(habit, by: -1, on: date)
         try? modelContext.save()
     }
 
-    /// Long-press "Reset": clears this day's progress.
+    /// Long-press "Skip This Day" / "Undo Skip" (F-02).
+    private func toggleSkip() {
+        HabitActions.setSkipped(habit, !isSkipped, on: date)
+        try? modelContext.save()
+        Task { await NotificationManager.shared.refreshAll() }
+    }
+
+    /// Long-press "Reset": clears this day's progress (a note or mood on the day is kept).
     private func resetDay() {
         stopTimer()
         elapsedTime = 0
         displayTime = nil
-        let wasCompleted = completionForDate?.status == .completed
-        let calendar = Calendar.current
-        habit.completions?.removeAll { calendar.isDate($0.date, inSameDayAs: date) }
-        if isDuration { habit.completedTime = 0 }
-        if wasCompleted {
-            habit.totalCompletions = max(0, habit.totalCompletions - 1)
-            habit.totalAttempts = max(0, habit.totalAttempts - 1)
-            habit.updateStreak()
-        }
-        habit.updatedAt = Date()
+        HabitActions.setValue(habit, to: 0, on: date)
         try? modelContext.save()
     }
 
@@ -274,18 +292,14 @@ struct HabitRowView: View {
             let finalSeconds = totalElapsedSeconds
             stopTimer()
 
-            // Convert elapsed seconds to minutes, rounding up
+            // Convert elapsed seconds to minutes, rounding up, and add them to this day
             let elapsedMinutes = (Int(elapsedTime) + 59) / 60
-            habit.completedTime = (habit.completedTime ?? 0) + elapsedMinutes
 
             // Keep showing the final value until the stored one catches up
             displayTime = finalSeconds
             elapsedTime = 0
 
-            if let completedMinutes = habit.completedTime,
-               completedMinutes >= habit.targetValue && !isCompleted {
-                toggleCompletion()
-            }
+            HabitActions.addFocusMinutes(elapsedMinutes, to: habit, on: date)
             try? modelContext.save()
         } else {
             lastSavedTime = nil
@@ -319,55 +333,19 @@ struct HabitRowView: View {
     }
 
     private func toggleCompletion() {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: date)
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-
-        // For boolean habits, toggle completion on/off
-        if habit.type == .boolean {
-            if isCompleted {
-                habit.completions?.removeAll { completion in
-                    completion.date >= dayStart && completion.date < dayEnd
-                }
-                habit.totalCompletions = max(0, habit.totalCompletions - 1)
-                habit.totalAttempts = max(0, habit.totalAttempts - 1)
-                habit.updateStreak()
-            } else {
-                habit.completeToday(date: date)
-            }
-        } else if habit.type == .duration {
-            // For duration habits, mark as completed when target time is reached
-            if !isCompleted {
-                habit.completeToday(date: date)
-            }
-        } else {
-            // For quantifiable habits (glasses, steps, pages, etc.), increment by 1
-            if let existingCompletion = completionForDate {
-                // Increment existing completion value
-                let newValue = existingCompletion.value + 1
-                existingCompletion.value = newValue
-
-                // Update status based on whether target is reached
-                if newValue >= habit.targetValue {
-                    existingCompletion.status = .completed
-                    if existingCompletion.value - 1 < habit.targetValue {
-                        // Just reached target, increment stats
-                        habit.totalCompletions += 1
-                        habit.lastCompletedDate = date
-                        habit.updateStreak()
-                        habit.announceCompleted(on: date)
-                    }
-                } else {
-                    existingCompletion.status = .partial
-                }
-            } else {
-                // Create new completion with value = 1
-                habit.completeToday(value: 1, date: date)
-            }
+        switch habit.type {
+        case .boolean:
+            HabitActions.toggleDone(habit, on: date)
+        case .duration:
+            // Mark the timed habit done for the day (fills in the target minutes)
+            if !isCompleted { HabitActions.markDone(habit, on: date) }
+        default:
+            // Counted habits (glasses, pages…): one more per tap
+            HabitActions.increment(habit, by: 1, on: date)
         }
-
         try? modelContext.save()
     }
+
     /// Formats seconds as minutes:seconds (e.g., 125 seconds -> "2:05")
     private func formatSecondsAsMinSec(_ seconds: Int) -> String {
         let min = seconds / 60
@@ -414,18 +392,15 @@ struct HabitRowView: View {
     private var progressText: some View {
         Group {
             if habit.type != .boolean, let unit = habit.unit {
-                if isDuration {
-                    // Duration habits: whole minutes done of the target
-                    // (currentProgressValue is in seconds, targetValue in minutes)
-                    Text("\(currentProgressValue / 60) of \(habit.targetValue) min")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundColor(Color.textSecondary(for: colorScheme))
-                } else {
-                    // Non-duration habits (steps, pages, glasses, etc.): show value/target unit
-                    Text("\(currentProgressValue) of \(habit.targetValue) \(unit)")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundColor(Color.textSecondary(for: colorScheme))
-                }
+                // Before the goal: "5 of 20 min". Once it's met the check says so: just "132 min".
+                // (Duration: currentProgressValue is in seconds, targetValue in minutes.)
+                let done = isDuration ? currentProgressValue / 60 : currentProgressValue
+                let unitText = isDuration ? "min" : unit
+                Text(done >= habit.targetValue ? "\(done) \(unitText)" : "\(done) of \(habit.targetValue) \(unitText)")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundColor(Color.textSecondary(for: colorScheme))
+                    .lineLimit(1)
+                    .fixedSize()
             }
         }
     }
@@ -472,12 +447,15 @@ struct HabitRowView: View {
                 Image(systemName: "flame")
                 Text("\(habit.currentStreak) days")
                     .monospacedDigit()
+                    .lineLimit(1)
                 if habit.usedStreakFreezeThisWeek {
                     Image(systemName: "snowflake")
                 }
             }
             .font(.footnote)
             .foregroundColor(Color.textSecondary(for: colorScheme))
+            // Never split "2 days" over two lines
+            .fixedSize()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(habit.usedStreakFreezeThisWeek
                                 ? "\(habit.currentStreak) day streak, protected by this week's streak freeze"

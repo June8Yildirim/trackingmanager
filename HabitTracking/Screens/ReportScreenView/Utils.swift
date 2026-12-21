@@ -48,7 +48,7 @@ enum HabitUtils {
     }
     /// Check if a habit is completed on a specific date
     /// - For boolean habits: checks if completion status is .completed
-    /// - For duration habits: checks if completedTime >= targetValue
+    /// - For duration habits: checks the day's logged minutes reached the target
     /// - For quantifiable habits (glasses, steps, pages): checks if completion value >= targetValue
     static func isCompleted(habit: Habit, date: Date, calendar: Calendar = Calendar.current) -> Bool {
         let dayStart = calendar.startOfDay(for: date)
@@ -63,9 +63,9 @@ enum HabitUtils {
             }
         }
 
-        // For duration habits, check if completedTime has reached targetValue
+        // Timed habits: the day's own minutes (per day, not a running total)
         if habit.type == .duration {
-            return (habit.completedTime ?? 0) >= habit.targetValue
+            return HabitActions.isDone(habit, on: date)
         }
 
         // For other quantifiable habits (numeric, periodic with units like glasses, steps, pages)

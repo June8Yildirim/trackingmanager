@@ -17,23 +17,31 @@ struct HabitDetailScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingEdit = false
     @State private var confirmingDelete = false
+    @State private var showingNote = false
+    @State private var showingSkipDays = false
     @State private var month = Calendar.current.startOfMonth(for: Date())
 
     private var color: Color { habit.swiftUIColor }
 
     var body: some View {
         let done = habit.doneDays
+        let skipped = habit.skippedDays
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
                 streakCard
                 statsGrid(done: done)
                 section("Last 12 months") {
-                    YearHeatmap(doneDays: done, color: color, isScheduled: habit.isOnSchedule)
+                    YearHeatmap(doneDays: done, color: color, isScheduled: { habit.isDueDay($0, skipped: skipped) })
                 }
                 section("Calendar") {
                     MonthHeatmap(month: $month, doneDays: done, color: color,
-                                 isScheduled: habit.isOnSchedule, earliest: habit.startDate)
+                                 isScheduled: { habit.isDueDay($0, skipped: skipped) }, earliest: habit.startDate)
+                    if !skipped.isEmpty {
+                        Text("Skipped days are left blank and don't count as missed.")
+                            .font(.caption)
+                            .foregroundStyle(Color.textSecondary(for: colorScheme))
+                    }
                 }
                 notesSection
                 actions
@@ -50,6 +58,12 @@ struct HabitDetailScreen: View {
         }
         .sheet(isPresented: $showingEdit) {
             AddHabitView(habit: habit)
+        }
+        .sheet(isPresented: $showingNote) {
+            CheckInNoteSheet(habit: habit, date: Date())
+        }
+        .sheet(isPresented: $showingSkipDays) {
+            SkipDaysSheet(habit: habit)
         }
         .confirmationDialog("Delete \(habit.name)?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete Habit and History", role: .destructive) {
@@ -93,6 +107,10 @@ struct HabitDetailScreen: View {
                 Text(description)
                     .font(.subheadline)
                     .foregroundStyle(Color.textSecondary(for: colorScheme))
+            }
+            if !habit.tagList.isEmpty {
+                TagChipsRow(tags: habit.tagList, tint: color)
+                    .foregroundStyle(Color.textPrimary(for: colorScheme))
             }
         }
         .padding(.top, 4)
@@ -165,25 +183,46 @@ struct HabitDetailScreen: View {
 
     @ViewBuilder
     private var notesSection: some View {
-        let notes = (habit.completions ?? [])
-            .filter { !($0.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let entries = (habit.completions ?? [])
+            .filter { $0.hasContext }
             .sorted { $0.date > $1.date }
-            .prefix(5)
-        if !notes.isEmpty {
-            section("Recent notes") {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Array(notes), id: \.id) { completion in
+            .prefix(8)
+        section(entries.isEmpty ? "Notes" : "Recent notes") {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(entries), id: \.id) { completion in
+                    HStack(alignment: .top, spacing: 10) {
+                        Text(completion.mood.flatMap(CheckInMood.init(rawValue:))?.emoji ?? "📝")
+                            .font(.title3)
+                            .accessibilityLabel(completion.mood.flatMap(CheckInMood.init(rawValue:))?.title ?? "Note")
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(completion.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(color)
-                            Text(completion.notes ?? "")
-                                .foregroundStyle(Color.textPrimary(for: colorScheme))
+                            HStack(spacing: 6) {
+                                Text(completion.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(color)
+                                if completion.status == .skipped {
+                                    Text("Skipped").font(.caption2).foregroundStyle(.secondary)
+                                } else if completion.status == .completed {
+                                    Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(color)
+                                        .accessibilityLabel("Done")
+                                }
+                            }
+                            if let note = completion.notes, !note.isEmpty {
+                                Text(note)
+                                    .foregroundStyle(Color.textPrimary(for: colorScheme))
+                            }
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    showingNote = true
+                } label: {
+                    Label(HabitActions.completion(for: habit, on: Date())?.hasContext == true
+                          ? "Edit Today's Note" : "Add a Note for Today", systemImage: "square.and.pencil")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .foregroundStyle(color)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -195,6 +234,9 @@ struct HabitDetailScreen: View {
                 }
             }
             if habit.isActiveStatus {
+                actionButton("Skip Several Days…", icon: "calendar.badge.minus") {
+                    showingSkipDays = true
+                }
                 actionButton("Pause Habit", icon: "pause.circle") {
                     HabitManagement.setStatus(.paused, for: habit, context: modelContext)
                 }

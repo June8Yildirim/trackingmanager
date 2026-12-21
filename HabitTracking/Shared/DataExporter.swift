@@ -40,7 +40,7 @@ enum DataExporter {
     // MARK: CSV
 
     static func csv(habits: [Habit]) -> String {
-        var rows = [["Date", "Habit", "Category", "Type", "Value", "Target", "Unit", "Status", "Notes"]]
+        var rows = [["Date", "Habit", "Category", "Tags", "Type", "Value", "Target", "Unit", "Status", "Mood", "Notes"]]
         let checkIns = habits.flatMap { habit in (habit.completions ?? []).map { (habit, $0) } }
             .sorted { $0.1.date < $1.1.date }
         for (habit, completion) in checkIns {
@@ -48,11 +48,13 @@ enum DataExporter {
                 dayFormatter.string(from: completion.date),
                 habit.name,
                 habit.category.rawValue,
+                habit.tagList.joined(separator: "; "),
                 habit.type.rawValue,
                 String(completion.value),
                 String(habit.targetValue),
                 habit.unit ?? "",
                 completion.status.rawValue,
+                completion.mood.map(String.init) ?? "",
                 completion.notes ?? ""
             ])
         }
@@ -92,6 +94,8 @@ enum DataExporter {
         let icon: String
         let colorHex: String
         let customDays: [Int]?
+        let monthlyDay: Int?
+        let tags: [String]
         let reminderTime: Date?
         let startDate: Date
         let endDate: Date?
@@ -127,6 +131,8 @@ enum DataExporter {
                     type: h.type.rawValue, status: h.status.rawValue,
                     targetValue: h.targetValue, unit: h.unit, icon: h.icon, colorHex: h.colorHex,
                     customDays: h.customFrequencyDays?.map(\.rawValue),
+                    monthlyDay: h.monthlyDay,
+                    tags: h.tagList,
                     reminderTime: h.isReminderEnabled ? h.reminderTime : nil,
                     startDate: h.startDate, endDate: h.endDate, createdAt: h.createdAt,
                     currentStreak: h.currentStreak, longestStreak: h.longestStreak,

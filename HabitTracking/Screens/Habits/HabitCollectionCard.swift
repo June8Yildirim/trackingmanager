@@ -30,6 +30,12 @@ struct HabitCollectionCard: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.textSecondary(for: colorScheme))
                         .lineLimit(1)
+                    if !habit.tagList.isEmpty {
+                        Text(habit.tagList.map { "#" + $0 }.joined(separator: "  "))
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(color)
+                            .lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 8)
                 streakBadge

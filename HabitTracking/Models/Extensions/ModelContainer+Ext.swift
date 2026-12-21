@@ -19,26 +19,54 @@ extension ModelContainer {
             return try! ModelContainer(for: SharedStore.schema,
                                        configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         }
+        // Store lives in the App Group so the widget can share it; syncs via CloudKit.
         do {
-            // Store lives in the App Group so the widget can share it; syncs via CloudKit
             return try SharedStore.makeContainer(cloudKit: true)
         } catch {
-            let errorMessage = """
-            Failed to create ModelContainer.
-            Error: \(error)
-            
-            This usually happens when:
-            1. The database schema has changed and there's a mismatch
-            2. There's a CloudKit synchronization issue
-            3. The database file is corrupted
-            
-            To fix this, try:
-            - Deleting the app from the simulator/device and reinstalling
-            - Resetting the simulator/device
-            - If using CloudKit, check your iCloud account settings
-            """
-            print(errorMessage)
-            fatalError(errorMessage)
+            print("⚠️ Store with iCloud failed: \(error)")
+        }
+        // Never crash at launch (audit H-05). Same store without iCloud: the data is all there,
+        // only syncing pauses until the next launch.
+        do {
+            let container = try SharedStore.makeContainer(cloudKit: false)
+            StoreHealth.issue = .syncUnavailable
+            return container
+        } catch {
+            print("⚠️ Local store failed: \(error)")
+        }
+        // Last resort: an empty in-memory store so the app opens and explains what happened.
+        // The files on disk are left untouched for the next launch or an app update to recover.
+        StoreHealth.issue = .storeUnavailable
+        return try! ModelContainer(for: SharedStore.schema,
+                                   configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+}
+
+
+/// What went wrong opening the store at launch, if anything. Read once by the app to show a notice.
+enum StoreHealth {
+    enum Issue {
+        /// Opened without iCloud: everything works, syncing resumes on a later launch.
+        case syncUnavailable
+        /// The store couldn't be opened at all; this session uses a temporary empty store.
+        case storeUnavailable
+
+        var title: String {
+            switch self {
+            case .syncUnavailable: "iCloud sync is paused"
+            case .storeUnavailable: "Your habits couldn't be opened"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .syncUnavailable:
+                "Habitizer couldn't reach iCloud, so your habits are saved on this iPhone for now. Syncing resumes the next time the app starts with iCloud available."
+            case .storeUnavailable:
+                "Your saved data couldn't be loaded, so this session starts empty and nothing is deleted. Close and reopen the app, or update it from the App Store. If it keeps happening, contact support before deleting the app."
+            }
         }
     }
+
+    nonisolated(unsafe) static var issue: Issue?
 }

@@ -60,6 +60,11 @@ struct HabitProgressButton: View {
     var onTap: () -> Void
     var onUndoOne: (() -> Void)? = nil
     var onReset: (() -> Void)? = nil
+    /// Add or edit a note and mood on the day's check-in (F-01).
+    var onNote: (() -> Void)? = nil
+    /// Skip the day, or undo the skip (F-02). `isSkipped` picks the label.
+    var onSkip: (() -> Void)? = nil
+    var isSkipped = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stepTrigger = 0
@@ -200,6 +205,13 @@ struct HabitProgressButton: View {
     private var menuItems: some View {
         if case .count = goal, value > 0, let onUndoOne {
             Button("Undo one", systemImage: "minus.circle", action: onUndoOne)
+        }
+        if let onNote {
+            Button("Add Note", systemImage: "square.and.pencil", action: onNote)
+        }
+        if let onSkip, isSkipped || !complete {
+            Button(isSkipped ? "Undo Skip" : "Skip This Day",
+                   systemImage: isSkipped ? "arrow.uturn.backward" : "forward", action: onSkip)
         }
         if (value > 0 || complete), let onReset {
             Button("Reset", systemImage: "arrow.counterclockwise", role: .destructive, action: onReset)

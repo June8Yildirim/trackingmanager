@@ -43,7 +43,9 @@ private struct MoodAISummaryCard: View {
     /// Changes whenever the underlying data changes, which triggers a new summary.
     private var cacheKey: String {
         let latest = insights.entries.map { ($0.updatedAt ?? $0.createdAt).timeIntervalSince1970 }.max() ?? 0
-        return "\(periodName)-\(insights.entries.count)-\(Int(latest))"
+        // The period's first day too, so last month and this month don't share a summary
+        let first = insights.entries.map(\.moodDate).min()?.timeIntervalSince1970 ?? 0
+        return "\(periodName)-\(Int(first))-\(insights.entries.count)-\(Int(latest))"
     }
 
     var body: some View {

@@ -61,68 +61,151 @@ struct ReportScreen: View {
         cachedCompletionStats = (completed, total)
     }
 
+    @Query(sort: \Mood.moodDate) private var moods: [Mood]
+    /// 0 = this week / month, -1 = the one before, …
+    @State private var offset = 0
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    pickers
-
-                    switch selectedSection {
-                    case .habits:
-                        habitsReport
-                    case .mood:
-                        MoodReportView(habits: activeHabits, period: selectedPeriod, colorScheme: colorScheme)
-                            .padding(.horizontal)
-                    }
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    content
                 }
                 .padding(.bottom, 24)
-                .frame(maxWidth: isIPad ? 900 : .infinity)
+                .frame(maxWidth: isIPad ? 760 : .infinity)
                 .frame(maxWidth: .infinity)
             }
             .background(Color.backgroundPrimary(for: colorScheme))
-            .navigationTitle("Reports")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showingReminderSettings = true
-                    } label: {
-                        Image(systemName: "bell")
-                    }
-                    .accessibilityLabel("Reminders and weekly recap")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showingReminderSettings) {
                 SettingsScreen(startAt: .reminders)
             }
-            .onAppear { updateCachedStats() }
-            .onChange(of: selectedPeriod) { updateCachedStats() }
+            .onAppear {
+                updateCachedStats()
+                #if DEBUG
+                // Debug builds: `-reportSection Mood -reportPeriod Month` open a report directly
+                if let s = UserDefaults.standard.string(forKey: "reportSection"), let v = ReportSection(rawValue: s) { selectedSection = v }
+                if let p = UserDefaults.standard.string(forKey: "reportPeriod"), let v = TimePeriod(rawValue: p) { selectedPeriod = v }
+                #endif
+            }
+            .onChange(of: selectedPeriod) { offset = 0; updateCachedStats() }
             .onChange(of: habits.count) { updateCachedStats() }
         }
     }
 
-    // MARK: - Pickers
+    // MARK: - Header: tab rail + period + headline + chart
 
-    private var pickers: some View {
-        VStack(spacing: 12) {
-            // What to report on
-            Picker("Report", selection: $selectedSection.animation(reduceMotion ? nil : .snappy(duration: 0.25))) {
-                ForEach(ReportSection.allCases, id: \.self) { section in
-                    Text(section.rawValue).tag(section)
-                }
-            }
-            .pickerStyle(.segmented)
+    private var weekRange: ReportRange { .week(offset: offset) }
+    private var monthRange: ReportRange { .month(offset: offset) }
+    private var moodRange: ReportRange { selectedPeriod == .week ? weekRange : monthRange }
+    private var yearRange: ReportRange { .year(offset: offset) }
 
-            // Time range, shared by both sections
-            Picker("Period", selection: $selectedPeriod) {
-                ForEach(TimePeriod.allCases, id: \.self) { period in
-                    Text("This \(period.rawValue)").tag(period)
-                }
-            }
-            .pickerStyle(.segmented)
-            .controlSize(.small)
+    private var periodTitle: String {
+        switch selectedPeriod {
+        case .week: weekRange.weekTitle
+        case .month: monthRange.monthTitle
+        case .year: yearRange.start.formatted(.dateTime.year())
         }
-        .padding(.horizontal)
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 14) {
+            ReportTabRail(section: $selectedSection, period: $selectedPeriod)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 4) {
+                    Text(periodTitle)
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    stepButton("chevron.left", label: "Previous") { offset -= 1 }
+                    stepButton("chevron.right", label: "Next") { offset += 1 }
+                        .disabled(offset >= 0)
+                    stepButton("bell", label: "Reminders and weekly recap") { showingReminderSettings = true }
+                        .foregroundStyle(Color.accent)
+                }
+                headerStory
+            }
+            .padding(.trailing, 16)
+            .padding(.top, 10)
+        }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 8)
+        .animation(reduceMotion ? nil : .snappy, value: offset)
+    }
+
+    @ViewBuilder
+    private var headerStory: some View {
+        switch (selectedSection, selectedPeriod) {
+        case (.habits, .week):
+            let report = WeekReport(habits: habits, range: weekRange)
+            ReportHeadline(title: report.title, subtitle: report.subtitle)
+            WeekBars(report: report)
+        case (.habits, .month):
+            let report = MonthReport(habits: habits, range: monthRange, previous: .month(offset: offset - 1))
+            ReportHeadline(title: report.title, subtitle: report.subtitle)
+            MonthBars(report: report)
+        case (.mood, .week), (.mood, .month):
+            let report = MoodDaysReport(moods: moods, habits: habits, range: moodRange)
+            ReportHeadline(title: report.title, subtitle: report.subtitle)
+            if !report.days.isEmpty { MoodDotPlot(report: report) }
+        case (.habits, .year):
+            let report = YearReport(habits: habits, year: yearRange)
+            ReportHeadline(title: report.title, subtitle: report.subtitle)
+            YearBars(rates: report.monthRates, months: report.months)
+        case (.mood, .year):
+            let report = MoodYearReport(moods: moods, habits: habits, year: yearRange)
+            ReportHeadline(title: report.title, subtitle: report.subtitle)
+            if !report.all.days.isEmpty {
+                YearBars(rates: report.goodShare, months: report.months, tint: Ink.fern.color)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch (selectedSection, selectedPeriod) {
+        case (.habits, .week):
+            WeekReportBody(report: WeekReport(habits: habits, range: weekRange))
+                .padding(.horizontal, 16)
+        case (.habits, .month):
+            MonthReportBody(report: MonthReport(habits: habits, range: monthRange, previous: .month(offset: offset - 1)))
+                .padding(.horizontal, 16)
+        case (.mood, .week), (.mood, .month):
+            VStack(alignment: .leading, spacing: 20) {
+                MoodDaysReportBody(report: MoodDaysReport(moods: moods, habits: habits, range: moodRange))
+                // The AI summary, written summary, trend, tags and notes from the original report
+                MoodReportView(habits: activeHabits, period: selectedPeriod, colorScheme: colorScheme,
+                               interval: interval(moodRange), embedded: true)
+            }
+            .padding(.horizontal, 16)
+        case (.habits, .year):
+            YearReportBody(report: YearReport(habits: habits, year: yearRange))
+                .padding(.horizontal, 16)
+        case (.mood, .year):
+            VStack(alignment: .leading, spacing: 20) {
+                MoodDaysReportBody(report: MoodYearReport(moods: moods, habits: habits, year: yearRange).all)
+                MoodReportView(habits: activeHabits, period: .year, colorScheme: colorScheme,
+                               interval: interval(yearRange), embedded: true)
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    /// A report range as a DateInterval (end = the day after the last day).
+    private func interval(_ range: ReportRange) -> DateInterval {
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: range.end) ?? range.end
+        return DateInterval(start: range.start, end: end)
+    }
+
+    private func stepButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.semibold))
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     // MARK: - Habits report
@@ -219,6 +302,70 @@ struct ReportScreen: View {
             .accessibilityAddTraits(.isHeader)
     }
 }
+
+// MARK: - Tab rail
+
+/// The dark rail on the left of the header: Habits / Mood, then Week / Month / Year, as
+/// vertical tabs. The chosen tab lifts out in the page colour.
+struct ReportTabRail: View {
+    @Binding var section: ReportScreen.ReportSection
+    @Binding var period: ReportScreen.TimePeriod
+    @Environment(\.colorScheme) private var colorScheme
+    @Namespace private var namespace
+
+    var body: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 4) {
+                ForEach(ReportScreen.ReportSection.allCases, id: \.self) { item in
+                    tab(item.rawValue, isOn: section == item, id: "section") { section = item }
+                }
+            }
+            VStack(spacing: 4) {
+                ForEach(ReportScreen.TimePeriod.allCases, id: \.self) { item in
+                    tab(item.rawValue, isOn: period == item, id: "period") { period = item }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 10)
+        .frame(width: 34)
+        .frame(maxHeight: .infinity, alignment: .top)
+        // The theme's card colour with its hairline, like every other surface in the app
+        .background(Color.cardBackground(for: colorScheme),
+                    in: UnevenRoundedRectangle(bottomTrailingRadius: 14, topTrailingRadius: 14, style: .continuous))
+        .overlay(
+            UnevenRoundedRectangle(bottomTrailingRadius: 14, topTrailingRadius: 14, style: .continuous)
+                .strokeBorder(AppTheme.rule(colorScheme), lineWidth: 1)
+        )
+    }
+
+    private func tab(_ title: String, isOn: Bool, id: String, select: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy) { select() }
+        } label: {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .fixedSize()
+                .rotationEffect(.degrees(-90))
+                .frame(width: 28, height: CGFloat(title.count) * 7 + 22)
+                .foregroundStyle(isOn ? Color.white : Color.textSecondary(for: colorScheme))
+                .background {
+                    if isOn {
+                        // The chosen tab is filled with the accent, sliding between tabs
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Color.accent.gradient)
+                            .shadow(color: Color.accent.opacity(0.45), radius: 6, y: 2)
+                            .matchedGeometryEffect(id: id, in: namespace)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
 
 #Preview {
     ReportScreen()

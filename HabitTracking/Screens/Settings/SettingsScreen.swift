@@ -35,7 +35,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 }
 
 enum AppLinks {
-    static let appStoreID = "6757522855"
+    static let appStoreID = AppStoreInfo.id
     static let writeReview = URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")!
     static let shareApp = URL(string: "https://apps.apple.com/app/id\(appStoreID)")!
     /// Set this once the privacy policy is hosted; the row stays hidden while it's nil.

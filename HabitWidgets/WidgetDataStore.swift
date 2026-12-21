@@ -84,16 +84,8 @@ enum WidgetDataStore {
         return TodaySnapshot(habits: items, moodEmoji: mood?.moodType.emoji)
     }
 
-    /// Same rule as reminders: habits without a usable schedule show every day.
+    /// The same rule as the app and the reminders (`Habit.isScheduledForDate`); skipped days aren't due.
     private static func isDueToday(_ habit: Habit, now: Date) -> Bool {
-        switch habit.frequency {
-        case .weekly, .custom:
-            if (habit.customFrequencyDays ?? []).isEmpty { return true }
-        case .monthly:
-            if habit.monthlyDay == nil { return true }
-        case .daily:
-            break
-        }
-        return habit.isScheduledForDate(now)
+        habit.isScheduledForDate(now) && !HabitActions.isSkipped(habit, on: now)
     }
 }

@@ -37,6 +37,11 @@ final class Habit {
         var icon: String = "checkmark.circle.fill"
         /// Position in the Habits tab's custom order (1, 2, 3…). 0 = never ordered, shown last.
         var sortOrder: Int = 0
+        /// When in the day the habit belongs ("morning", "afternoon", "evening", "anytime").
+        /// nil for habits made before this existed: they follow their reminder time.
+        var timeOfDayRaw: String? = nil
+        /// User labels such as "Work" or "Health" (F-57). Optional so iCloud sync accepts it.
+        var tags: [String]? = nil
     
     
       // Metadata
@@ -142,28 +147,44 @@ final class Habit {
         case .daily:
             return true
             
-        case .weekly:
-            guard let customDays = customFrequencyDays, !customDays.isEmpty else {
-                return false
-            }
+        case .weekly, .custom:
+            // No days picked (older habits): any day of the week counts, the same rule the
+            // reminders and the widget use, so the habit never silently disappears.
+            guard let customDays = customFrequencyDays, !customDays.isEmpty else { return true }
             let weekday = calendar.component(.weekday, from: date)
             return customDays.contains { $0.rawValue == weekday }
-            
+
         case .monthly:
-            guard let monthlyDay = monthlyDay else { return false }
             let day = calendar.component(.day, from: date)
-            return day == monthlyDay
-            
-        case .custom:
-            // Custom frequency uses the same logic as weekly
-            guard let customDays = customFrequencyDays, !customDays.isEmpty else {
-                return false
-            }
-            let weekday = calendar.component(.weekday, from: date)
-            return customDays.contains { $0.rawValue == weekday }
+            return day == effectiveMonthlyDay(in: date)
         }
     }
     
+    /// The habit's tags, trimmed, without duplicates, in A–Z order.
+    var tagList: [String] {
+        Habit.cleanTags(tags ?? [])
+    }
+
+    /// Trims, drops empties and case-insensitive duplicates, and sorts A–Z.
+    static func cleanTags(_ raw: [String]) -> [String] {
+        var seen = Set<String>()
+        return raw.compactMap { tag in
+            let t = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !t.isEmpty, seen.insert(t.lowercased()).inserted else { return nil }
+            return String(t.prefix(24))
+        }
+        .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    /// The day of the month a monthly habit is due: its chosen day (or the start date's day),
+    /// moved to the month's last day in shorter months (e.g. the 31st → 30 April).
+    func effectiveMonthlyDay(in date: Date) -> Int {
+        let calendar = Calendar.current
+        let wanted = monthlyDay ?? calendar.component(.day, from: startDate)
+        let daysInMonth = calendar.range(of: .day, in: .month, for: date)?.count ?? 28
+        return min(max(1, wanted), daysInMonth)
+    }
+
     /// Checks if habit is due today (legacy method for backward compatibility)
     /// - Parameters:
     ///   - weekday: Current weekday (1-7, where 1 is Sunday)
@@ -295,7 +316,7 @@ extension Habit {
         switch frequency {
         case .daily: return true
         case .weekly, .custom: return !(customFrequencyDays ?? []).isEmpty
-        case .monthly: return monthlyDay != nil
+        case .monthly: return true
         }
     }
 
@@ -310,6 +331,12 @@ extension Habit {
         let completedDays = Set(
             (completions ?? [])
                 .filter { $0.status == .completed }
+                .map { calendar.startOfDay(for: $0.date) }
+        )
+        // Skipped days (vacation, sick day) are treated like rest days
+        let skippedDays = Set(
+            (completions ?? [])
+                .filter { $0.status == .skipped }
                 .map { calendar.startOfDay(for: $0.date) }
         )
         let scheduled = hasSchedule
@@ -331,8 +358,8 @@ extension Habit {
                 streak += 1
                 committedFreezeWeeks.formUnion(pendingFreezes)
                 pendingFreezes.removeAll()
-            } else if scheduled && !isScheduledForDate(day) {
-                // rest day
+            } else if skippedDays.contains(day) || (scheduled && !isScheduledForDate(day)) {
+                // rest day or skipped day
             } else if day == today {
                 // still time left today
             } else {
@@ -422,73 +449,24 @@ extension Habit {
     }
 
   
+    /// Skips today (it won't break the streak). Goes through the single write path.
     func skipToday() {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        
-        // Check if already has a completion for today
-        guard
-            (completions ?? []).first(where: {
-                calendar.isDate($0.date, inSameDayAs: today)
-            }) == nil
-        else {
-            return
-        }
-        
-        let completion = HabitCompletion(
-            habit: self,
-            date: Date(),
-            value: 0,
-            status: .skipped
-        )
-        
-        // Fix: Properly append to the optional array
-        if completions == nil {
-            completions = []
-        }
-        completions?.append(completion)
-        
-        totalAttempts += 1
-        updatedAt = Date()
+        HabitActions.setSkipped(self, true, on: Date())
     }
-    
+
+    /// Records a check-in for the day. `value` nil means fully done. Everything goes through
+    /// `HabitActions`, which keeps one record per day and recomputes the counters.
     func completeToday(
         value: Int? = nil,
         notes: String? = nil,
         mood: Int? = nil,
         date: Date? = nil
     ) {
-        let calendar = Calendar.current
         let targetDate = date ?? Date()
-        let targetDayStart = calendar.startOfDay(for: targetDate)
-        
-        // Remove any existing completion for the target date
-        completions?.removeAll { calendar.isDate($0.date, inSameDayAs: targetDayStart) }
-        
-        let completionValue = value ?? (type == .boolean ? 1 : targetValue)
-        let status: CompletionStatus =
-            completionValue >= targetValue ? .completed : .partial
-        
-        let completion = HabitCompletion(
-            habit: self,
-            date: targetDate,
-            value: completionValue,
-            status: status,
-            notes: notes,
-            mood: mood
-        )
-        
-        completions?.append(completion)
-        
-        if status == .completed {
-            totalCompletions += 1
-            lastCompletedDate = targetDate
+        HabitActions.setValue(self, to: value ?? HabitActions.fullValue(for: self), on: targetDate)
+        if notes != nil || mood != nil {
+            HabitActions.setContext(self, note: notes, mood: mood, on: targetDate)
         }
-        
-        totalAttempts += 1
-        updateStreak()
-        updatedAt = Date()
-        if status == .completed { announceCompleted(on: targetDate) }
     }
 
     /// Tells the app a habit was just finished today, so it can celebrate.
@@ -973,3 +951,31 @@ extension Calendar {
         return self.date(bySettingHour: 0, minute: 0, second: 0, of: date)!
     }
 }
+
+/// The part of the day a habit belongs to, for the Habits tab's day bands.
+enum HabitTimeOfDay: String, CaseIterable, Identifiable {
+    case morning, afternoon, evening, anytime
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+
+    /// The band a clock time falls in: before noon, before 5 PM, or later.
+    static func band(for date: Date, calendar: Calendar = .current) -> HabitTimeOfDay {
+        let hour = calendar.component(.hour, from: date)
+        if hour < 12 { return .morning }
+        if hour < 17 { return .afternoon }
+        return .evening
+    }
+}
+
+extension Habit {
+    var timeOfDay: HabitTimeOfDay {
+        get {
+            if let timeOfDayRaw, let value = HabitTimeOfDay(rawValue: timeOfDayRaw) { return value }
+            if isReminderEnabled, let reminderTime { return HabitTimeOfDay.band(for: reminderTime) }
+            return .anytime
+        }
+        set { timeOfDayRaw = newValue.rawValue }
+    }
+}
+

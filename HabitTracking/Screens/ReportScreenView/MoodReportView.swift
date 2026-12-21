@@ -14,14 +14,21 @@ struct MoodReportView: View {
     let habits: [Habit]
     let period: ReportScreen.TimePeriod
     let colorScheme: ColorScheme
+    /// The dates to report on; nil = the current week / month / year.
+    var interval: DateInterval? = nil
+    /// Shown under the new Mood report, which already has its own empty state and
+    /// habit comparison: skip those here.
+    var embedded = false
 
     var body: some View {
         let insights = MoodInsights(moods: moods,
                                     habits: habits,
-                                    period: ReportViewUtils.getPeriodDates(for: period))
+                                    period: interval ?? ReportViewUtils.getPeriodDates(for: period))
 
         VStack(spacing: 16) {
-            if !insights.hasData {
+            if !insights.hasData && embedded {
+                EmptyView()
+            } else if !insights.hasData {
                 RepositoryChartCard(title: "No moods yet", icon: "heart.text.square", tint: Ink.slate.color, colorScheme: colorScheme) {
                     Text("Log your mood, and add a few words about your day, to see your \(periodName) report here.")
                         .font(.subheadline)
@@ -53,7 +60,7 @@ struct MoodReportView: View {
                 }
 
                 // 4. Habits & mood
-                if !insights.habitImpacts.isEmpty {
+                if !insights.habitImpacts.isEmpty && !embedded {
                     RepositoryChartCard(title: "Habits and mood", icon: "link", tint: Ink.violet.color, colorScheme: colorScheme) {
                         habitImpactSection(insights.habitImpacts)
                     }

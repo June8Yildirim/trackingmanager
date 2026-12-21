@@ -54,11 +54,23 @@ extension Habit {
 
     var totalDone: Int { doneDays.count }
 
+    /// Start of every deliberately skipped day (F-02). Skipped days are never due.
+    var skippedDays: Set<Date> {
+        let calendar = Calendar.current
+        return Set((completions ?? []).filter { $0.status == .skipped }.map { calendar.startOfDay(for: $0.date) })
+    }
+
+    /// On the habit's schedule and not skipped.
+    func isDueDay(_ day: Date, skipped: Set<Date>? = nil) -> Bool {
+        isOnSchedule(day) && !(skipped ?? skippedDays).contains(Calendar.current.startOfDay(for: day))
+    }
+
     /// Share of scheduled days in the last `days` days (since the habit started) that were done.
     /// Habits with no fixed days (e.g. "3× a week") count done days against the target per week.
     func completionRate(lastDays days: Int = 30, doneDays done: Set<Date>? = nil) -> Double? {
         let calendar = Calendar.current
         let done = done ?? doneDays
+        let skipped = skippedDays
         let today = calendar.startOfDay(for: Date())
         let start = max(calendar.startOfDay(for: startDate),
                         calendar.date(byAdding: .day, value: -(days - 1), to: today) ?? today)
@@ -66,7 +78,7 @@ extension Habit {
         var scheduled = 0, hit = 0
         var day = start
         while day <= today {
-            if isOnSchedule(day) {
+            if isOnSchedule(day), !skipped.contains(day) || done.contains(day) {
                 scheduled += 1
                 if done.contains(day) { hit += 1 }
             }
@@ -116,9 +128,23 @@ enum HabitListSort: String, CaseIterable, Identifiable {
 }
 
 enum HabitListGrouping: String, CaseIterable, Identifiable {
-    case category, none
+    case category, tag, none
     var id: String { rawValue }
-    var title: String { self == .category ? "Category" : "None" }
+    var title: String {
+        switch self {
+        case .category: "Category"
+        case .tag: "Tag"
+        case .none: "None"
+        }
+    }
+}
+
+/// One section of the habit list (a category, a tag, or everything).
+struct HabitGroup: Identifiable {
+    let id: String
+    let title: String?
+    let icon: String
+    let habits: [Habit]
 }
 
 /// One habit's figures, worked out once per render of the list.

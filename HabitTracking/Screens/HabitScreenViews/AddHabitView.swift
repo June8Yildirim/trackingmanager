@@ -26,6 +26,14 @@ struct AddHabitView: View {
     @State private var icon:String
     @State private var isReminderEnabled: Bool
     @State private var reminderTime: Date
+    @State private var timeOfDay: HabitTimeOfDay
+    /// Weekly / custom habits: the days it's due. Empty = any day of the week.
+    @State private var scheduleDays: Set<WeekDay>
+    /// Monthly habits: the day of the month (1–31; short months use their last day).
+    @State private var monthDay: Int
+    @State private var tags: [String]
+    @State private var newTag = ""
+    @Query private var allHabits: [Habit]
     @State private var isPermissionDenied = false
     
     /// 9:00 AM today, the default reminder time.
@@ -49,6 +57,10 @@ struct AddHabitView: View {
             _icon = State(initialValue: habit.icon)
             _isReminderEnabled = State(initialValue: habit.isReminderEnabled)
             _reminderTime = State(initialValue: habit.reminderTime ?? Self.defaultReminderTime)
+            _timeOfDay = State(initialValue: habit.timeOfDay)
+            _scheduleDays = State(initialValue: Set(habit.customFrequencyDays ?? []))
+            _monthDay = State(initialValue: habit.monthlyDay ?? Calendar.current.component(.day, from: habit.startDate))
+            _tags = State(initialValue: habit.tagList)
         } else {
             // Default values for a new habit are already defined in the property declarations,
             // but we ensure the underlying State is initialized.
@@ -63,6 +75,10 @@ struct AddHabitView: View {
             _icon = State(initialValue: "checkmark.circle.fill")
             _isReminderEnabled = State(initialValue: false)
             _reminderTime = State(initialValue: Self.defaultReminderTime)
+            _timeOfDay = State(initialValue: .anytime)
+            _scheduleDays = State(initialValue: [])
+            _monthDay = State(initialValue: Calendar.current.component(.day, from: Date()))
+            _tags = State(initialValue: [])
         }
     }
     
@@ -93,13 +109,42 @@ struct AddHabitView: View {
                     }
                 }
                 
-                Section("Frequency") {
+                Section {
+                    Picker("When", selection: $timeOfDay) {
+                        ForEach(HabitTimeOfDay.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("When")
+                } footer: {
+                    Text("Which part of the day the habit shows in on the Habits tab.")
+                }
+
+                Section {
                     Picker("Frequency", selection: $selectedFrequency) {
                         ForEach(HabitFrequency.allCases, id: \.self) { frequency in
                             Text(frequency.displayName).tag(frequency)
                         }
                     }
+                    switch selectedFrequency {
+                    case .weekly, .custom:
+                        weekdayPicker
+                    case .monthly:
+                        Picker("Day of the month", selection: $monthDay) {
+                            ForEach(1...31, id: \.self) { day in
+                                Text(day.formatted(.number)).tag(day)
+                            }
+                        }
+                    case .daily:
+                        EmptyView()
+                    }
+                } header: {
+                    Text("Frequency")
+                } footer: {
+                    Text(frequencyFooter)
                 }
+
+                tagsSection
                 
                 Section("Type") {
                     Picker("Type", selection: $selectedType) {
@@ -266,6 +311,7 @@ struct AddHabitView: View {
             unit = template.unit ?? ""
             selectedColor = Ink.nearest(toHex: template.colorHex).hex
             icon = template.icon
+            timeOfDay = template.timeOfDay
         }
     }
 
@@ -300,6 +346,125 @@ struct AddHabitView: View {
         .sensoryFeedback(.selection, trigger: icon)
     }
 
+    // MARK: - Schedule
+
+    private var weekdayPicker: some View {
+        HStack(spacing: 6) {
+            ForEach(orderedWeekdays, id: \.self) { day in
+                let on = scheduleDays.contains(day)
+                Button {
+                    if on { scheduleDays.remove(day) } else { scheduleDays.insert(day) }
+                } label: {
+                    Text(day.displayName.prefix(1))
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .background(on ? Color.accent : Color.secondary.opacity(0.12), in: Circle())
+                        .foregroundStyle(on ? Color.white : Color.primary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.displayName)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
+        .sensoryFeedback(.selection, trigger: scheduleDays)
+    }
+
+    /// Weekdays starting on the user's first day of the week.
+    private var orderedWeekdays: [WeekDay] {
+        let first = Calendar.current.firstWeekday
+        return (0..<7).compactMap { WeekDay(rawValue: (first - 1 + $0) % 7 + 1) }
+    }
+
+    private var frequencyFooter: String {
+        switch selectedFrequency {
+        case .daily:
+            return "Shows every day."
+        case .weekly, .custom:
+            if scheduleDays.isEmpty { return "No days picked: it shows every day. Pick days to show it only then." }
+            let names = orderedWeekdays.filter(scheduleDays.contains).map(\.displayName)
+            return "Shows on " + ListFormatter.localizedString(byJoining: names) + "."
+        case .monthly:
+            return monthDay > 28
+                ? "Shows on day \(monthDay) of each month, or the month's last day when it's shorter."
+                : "Shows on day \(monthDay) of each month."
+        }
+    }
+
+    private func applySchedule(to habit: Habit) {
+        switch selectedFrequency {
+        case .daily:
+            habit.customFrequencyDays = nil
+            habit.monthlyDay = nil
+        case .weekly, .custom:
+            habit.customFrequencyDays = scheduleDays.isEmpty ? nil : orderedWeekdays.filter(scheduleDays.contains)
+            habit.monthlyDay = nil
+        case .monthly:
+            habit.customFrequencyDays = nil
+            habit.monthlyDay = monthDay
+        }
+    }
+
+    // MARK: - Tags (F-57)
+
+    private var cleanTags: [String] { Habit.cleanTags(tags) }
+
+    /// Tags used on other habits plus a few starters, minus the ones already on this habit.
+    private var tagSuggestions: [String] {
+        let used = Set(cleanTags.map { $0.lowercased() })
+        let existing = Habit.cleanTags(allHabits.flatMap(\.tagList))
+        let starters = ["Morning", "Work", "Health", "Home", "Fitness", "Learning"]
+        return Habit.cleanTags(existing + starters).filter { !used.contains($0.lowercased()) }.prefix(10).map { $0 }
+    }
+
+    private var tagsSection: some View {
+        Section {
+            if !cleanTags.isEmpty {
+                TagChipsRow(tags: cleanTags, removable: true) { tag in
+                    tags.removeAll { $0.caseInsensitiveCompare(tag) == .orderedSame }
+                }
+            }
+            HStack {
+                TextField("Add a tag", text: $newTag)
+                    .textInputAutocapitalization(.words)
+                    .submitLabel(.done)
+                    .onSubmit(addTypedTag)
+                if !newTag.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Button("Add", action: addTypedTag)
+                }
+            }
+            if !tagSuggestions.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(tagSuggestions, id: \.self) { tag in
+                            Button {
+                                tags.append(tag)
+                            } label: {
+                                Label(tag, systemImage: "plus")
+                                    .font(.caption.weight(.medium))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.secondary.opacity(0.12), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Add tag \(tag)")
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Tags")
+        } footer: {
+            Text("Filter and group your habits by tag on the Habits tab.")
+        }
+    }
+
+    private func addTypedTag() {
+        let parts = newTag.split(separator: ",").map(String.init)
+        tags.append(contentsOf: parts)
+        newTag = ""
+    }
+
     private func saveHabit() {
            if let existingHabit = habit {
                // Update existing habit
@@ -307,6 +472,8 @@ struct AddHabitView: View {
                existingHabit.habitDescription = description.isEmpty ? nil : description
                existingHabit.category = selectedCategory
                existingHabit.frequency = selectedFrequency
+               applySchedule(to: existingHabit)
+               existingHabit.tags = cleanTags.isEmpty ? nil : cleanTags
                existingHabit.type = selectedType
                existingHabit.targetValue = targetValue
                existingHabit.unit = unit.isEmpty ? nil : unit
@@ -314,6 +481,7 @@ struct AddHabitView: View {
                existingHabit.icon = icon
                existingHabit.isReminderEnabled = isReminderEnabled
                existingHabit.reminderTime = isReminderEnabled ? reminderTime : nil
+               existingHabit.timeOfDay = timeOfDay
                existingHabit.updatedAt = Date() // Update timestamp to trigger change detection
                
                // Explicitly save the context to ensure changes are persisted
@@ -338,6 +506,9 @@ struct AddHabitView: View {
                newHabit.status = .active
                newHabit.isReminderEnabled = isReminderEnabled
                newHabit.reminderTime = isReminderEnabled ? reminderTime : nil
+               newHabit.timeOfDay = timeOfDay
+               applySchedule(to: newHabit)
+               newHabit.tags = cleanTags.isEmpty ? nil : cleanTags
                modelContext.insert(newHabit)
                try? modelContext.save()
                AppRouter.shared.justAddedHabitID = newHabit.id

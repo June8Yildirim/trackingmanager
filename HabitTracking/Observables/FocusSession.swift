@@ -73,7 +73,10 @@ final class FocusSession {
     private static let storageKey = "focusSession.v2"
     private static let notificationIDs = (0..<10).map { "focus.phaseEnd.\($0)" }
     /// Reminder chimes during a focus round ("30 minutes in").
-    private static let intervalIDs = (0..<24).map { "focus.interval.\($0)" }
+    private static let intervalIDs = (0..<12).map { "focus.interval.\($0)" }
+    /// Pending-notification slots the timer may use at once (phase ends + interval chimes).
+    /// Habit reminders budget around this so the total stays under iOS's limit of 64.
+    nonisolated static let reservedNotificationSlots = 10 + 12
     /// Live Activity colour meaning "no habit": the widget draws it as the timer's cyan.
     private static let plainTimerHex = "#8FE3FF"
 
