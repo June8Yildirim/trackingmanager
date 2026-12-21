@@ -41,15 +41,17 @@ struct DailyHabitsScreen: View {
         habits.filter { $0.status == .active }
     }
     
+    /// Habits for the day's To do / Completed lists. Weekly habits live in "This week" instead,
+    /// so they're never listed twice.
     private var habitsForSelectedDate: [Habit] {
         activeHabits.filter { habit in
-            if habit.frequency == .weekly {
-                // For weekly habits, show if scheduled for any day this week
-                return isScheduledThisWeek(habit)
-            } else {
-                return habit.isScheduledForDate(selectedDate)
-            }
+            habit.frequency != .weekly && habit.isScheduledForDate(selectedDate)
         }
+    }
+
+    /// Weekly habits due this week, shown as cards in "This week".
+    private var weekSectionHabits: [Habit] {
+        activeHabits.filter { $0.frequency == .weekly && isScheduledThisWeek($0) }
     }
     
     private var completedHabitsForSelectedDate: [Habit] {
@@ -157,7 +159,7 @@ struct DailyHabitsScreen: View {
     private var dayCard: some View {
         DayCardView(
             date: selectedDate,
-            habits: habitsForSelectedDate.filter { $0.frequency != .weekly },
+            habits: habitsForSelectedDate,
             completedIDs: Set(completedHabitsForSelectedDate.map(\.id)),
             mood: moodForSelectedDate,
             isToday: isSelectedDateToday,
@@ -177,9 +179,7 @@ struct DailyHabitsScreen: View {
                 // Weekly habits section (if any)
                 if hasWeeklyHabits {
                     Section {
-                        ForEach(activeHabits.filter { $0.frequency == .weekly && isScheduledThisWeek($0) }) { habit in
-                            WeeklyHabitRowView(habit: habit, today: selectedDate)
-                        }
+                        WeeklyHabitsCarousel(habits: weekSectionHabits, today: selectedDate)
                     } header: {
                         Text("This week")
                     }
@@ -210,7 +210,7 @@ struct DailyHabitsScreen: View {
                 }
                 
                 // Other active habits
-                let otherHabits = activeHabits.filter { !habitsForSelectedDate.contains($0) }
+                let otherHabits = activeHabits.filter { !habitsForSelectedDate.contains($0) && !weekSectionHabits.contains($0) }
                 if !otherHabits.isEmpty {
                     Section {
                         ForEach(otherHabits) { habit in
@@ -401,9 +401,7 @@ struct DailyHabitsScreen: View {
                     // Weekly habits section (if any)
                     if hasWeeklyHabits {
                         Section {
-                            ForEach(activeHabits.filter { $0.frequency == .weekly && isScheduledThisWeek($0) }) { habit in
-                                WeeklyHabitRowView(habit: habit, today: selectedDate)
-                            }
+                            WeeklyHabitsCarousel(habits: weekSectionHabits, today: selectedDate)
                         } header: {
                             Text("This week")
                         }
@@ -434,7 +432,7 @@ struct DailyHabitsScreen: View {
                     }
                     
                     // Other active habits
-                    let otherHabits = activeHabits.filter { !habitsForSelectedDate.contains($0) }
+                    let otherHabits = activeHabits.filter { !habitsForSelectedDate.contains($0) && !weekSectionHabits.contains($0) }
                     if !otherHabits.isEmpty {
                         Section {
                             ForEach(otherHabits) { habit in
