@@ -1,0 +1,101 @@
+{
+ "source": "RAW_DIR/raw_weather.mov",
+ "icon": "./HabitTracking/Assets.xcassets/AppIcon.appiconset/ItunesArtwork@2x.png",
+ "tagline": "The habit tracker that feels your day",
+ "segments": [
+  {
+   "start": 8.6,
+   "end": 29.3
+  }
+ ],
+ "captions": [
+  {
+   "from": 0,
+   "to": 2.0,
+   "text": "My habit tracker\nhas *weather*"
+  },
+  {
+   "from": 2.0,
+   "to": 4.2,
+   "text": "Amazing day?\n*Sunny.*"
+  },
+  {
+   "from": 4.2,
+   "to": 6.7,
+   "text": "Good day?\n*Clear skies.*"
+  },
+  {
+   "from": 6.7,
+   "to": 9.1,
+   "text": "Just okay?\n*Clouds.*"
+  },
+  {
+   "from": 9.1,
+   "to": 11.7,
+   "text": "Tired?\n*Stars come out.*"
+  },
+  {
+   "from": 11.7,
+   "to": 14.2,
+   "text": "Rough day?\n*It rains.*"
+  },
+  {
+   "from": 14.2,
+   "to": 17.9,
+   "text": "…and your *easiest habits* move to the top"
+  },
+  {
+   "from": 17.9,
+   "to": 30,
+   "text": "A month of weather,\n*all yours*"
+  }
+ ],
+ "zooms": [
+  {
+   "at": 1.5,
+   "scale": 1.42,
+   "y": 0.25,
+   "dur": 0.8
+  },
+  {
+   "at": 14.0,
+   "scale": 1.42,
+   "y": 0.62,
+   "dur": 0.9
+  },
+  {
+   "at": 17.7,
+   "scale": 1,
+   "y": 0.5,
+   "dur": 0.4
+  },
+  {
+   "at": 19.2,
+   "scale": 1.42,
+   "y": 0.5,
+   "dur": 1.0
+  }
+ ],
+ "backdrops": [
+  {
+   "at": 1.9,
+   "color": "#FCE7BF"
+  },
+  {
+   "at": 4.1,
+   "color": "#D5EEDF"
+  },
+  {
+   "at": 6.6,
+   "color": "#E4E7EA"
+  },
+  {
+   "at": 9.0,
+   "color": "#DEE0F8"
+  },
+  {
+   "at": 11.6,
+   "color": "#CFD7E6"
+  }
+ ]
+}

@@ -272,6 +272,17 @@ final class FocusSession {
         start()
     }
 
+    #if DEBUG
+    /// Ad recordings: jumps the running timer ahead, as if `seconds` more had passed.
+    func debugFastForward(by seconds: Int) {
+        guard let end = endDate else { return }
+        let jump = TimeInterval(min(seconds, max(0, remaining() - 2)))
+        endDate = end.addingTimeInterval(-jump)
+        segmentStart = segmentStart?.addingTimeInterval(-jump)
+        sessionStart = sessionStart?.addingTimeInterval(-jump)
+    }
+    #endif
+
     /// Hooks up the Lock Screen, Dynamic Island and Control Center buttons.
     func installControlHandler() {
         FocusControlBridge.handler = { action in

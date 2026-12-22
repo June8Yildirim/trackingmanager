@@ -1,6 +1,6 @@
 # Habitizer: social video ads
 
-Three short vertical ads for TikTok, Instagram Reels and YouTube Shorts.
+Six short vertical ads for TikTok, Instagram Reels and YouTube Shorts.
 All footage is the real app. Never add ratings, download counts or reviews
 that aren't real.
 
@@ -89,6 +89,62 @@ won't break your streak. Free on the App Store. #habits #morningroutine
 
 ---
 
+# Ads about what only Habitizer does
+
+Ads 1–3 show things most habit apps have. Ads 4–6 each sell one thing they don't.
+
+## Ad 4: "My habit tracker has weather" (mood weather)
+
+**Who it's for:** people who find habit apps cold; mood-journal fans.
+**Music:** soft and cinematic, changing with the weather.
+**Post after:** the release with the "easiest first" sorting fix (it didn't reorder habits in 4.3.5 and earlier).
+
+| Time      | On screen (app)                          | Caption                                  |
+| --------- | ---------------------------------------- | ---------------------------------------- |
+| 0–2 s     | Home, no mood yet                        | My habit tracker has weather             |
+| 2–12 s    | Sunny → bright → cloudy → dusky          | Amazing day? Sunny. (and so on)          |
+| 12–14 s   | Rain                                     | Rough day? It rains.                     |
+| 14–18 s   | "To do · easiest first"                  | …and your easiest habits move to the top |
+| 18–21 s   | Mood calendar                            | A month of weather, all yours            |
+| 21–24 s   | End card                                 | The habit tracker that feels your day    |
+
+**Alternative hooks:** "It rains in my app when I'm sad" · "This app goes easy on me on bad days".
+
+## Ad 5: "I missed a day. My streak didn't break." (freeze and skip days)
+
+**Who it's for:** people who quit after losing a streak.
+**Music:** warm, acoustic.
+**Post after:** Skip Several Days is confirmed in the App Store version (it isn't in the 4.3.2 release notes).
+
+| Time      | On screen (app)                          | Caption                                  |
+| --------- | ---------------------------------------- | ---------------------------------------- |
+| 0–3 s     | 39-day streak                            | I missed a day. My streak didn't break.  |
+| 3–6 s     | Calendar with the 17th missing           | One missed day a week is forgiven        |
+| 6–10 s    | Skip Days sheet                          | Week off? Skip 7 days                    |
+| 10–12 s   | Habit marked Skipped                     | No guilt. No reset.                      |
+| 12–16 s   | Streak again                             | Streak: still 39 days                    |
+| 16–19 s   | End card                                 | The habit tracker that forgives you      |
+
+**Alternative hooks:** "POV: your habit app lets you go on vacation" · "I quit 5 habit apps over one missed day".
+
+## Ad 6: "My habits check themselves off" (focus time logs itself)
+
+**Who it's for:** students, readers, "study with me" fans.
+**Music:** lo-fi; speed it up during the time-lapse.
+
+| Time      | On screen (app)                          | Caption                                  |
+| --------- | ---------------------------------------- | ---------------------------------------- |
+| 0–3 s     | Read at 0 of 20 min, then the timer      | My habits check themselves off           |
+| 3–6 s     | Focus on Read, press play                | Pick a habit. Press play.                |
+| 6–10 s    | Dial runs down (time-lapse)              | 20 minutes later…                        |
+| 10–14 s   | "Added 20 min to Read. Goal reached!"    | It logged the time for me                |
+| 14–18 s   | Read checked, 20 of 20 min               | Read: done. I never ticked it.           |
+| 18–21 s   | End card                                 | Do the habit. It logs itself.            |
+
+**Alternative hooks:** "I stopped ticking habits. The timer does it." · "Studying logs itself now".
+
+---
+
 ## Recording the footage
 
 Debug builds only. Each scene starts with fresh sample habits in a throwaway
@@ -99,11 +155,16 @@ store, so your real data is never shown or changed.
 -adDemo celebrate   # Ad 1
 -adDemo focus       # Ad 2
 -adDemo bands       # Ad 3
+-adDemo weather     # Ad 4
+-adDemo forgive     # Ad 5
+-adDemo autolog     # Ad 6
 ```
 
 The finished clips (with captions and an end card, no music) are in
 `docs/marketing/videos/`: `habitizer_ad_celebrate.mp4` (17 s),
-`habitizer_ad_focus.mp4` (21 s), `habitizer_ad_bands.mp4` (17 s). They were
+`habitizer_ad_focus.mp4` (21 s), `habitizer_ad_bands.mp4` (17 s),
+`habitizer_ad_weather.mp4` (24 s), `habitizer_ad_forgive.mp4` (19 s),
+`habitizer_ad_autolog.mp4` (21 s). They were
 recorded on a fresh Simulator with no Apple account, so no sign-in prompt
 appears. To remake one, record the scene, then run the assembler in
 `docs/marketing/tools/` (`make_ad.swift` plus one JSON file per ad listing
@@ -121,7 +182,7 @@ there.
 
 ## Posting plan
 
-- Week 1: post each ad once per platform (3 ads × 3 platforms), same time of
+- Week 1: post each ad once per platform, starting with Ads 4–6, same time of
   day.
 - Check the 3-second view rate and watch time after 48 h; remake the weakest
   hook.

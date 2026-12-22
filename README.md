@@ -34,7 +34,8 @@ user's own private iCloud: no accounts, no servers, no ads, no tracking.
 - **Moods:** daily mood with tags and notes, custom moods, mood calendar.
 - **Reports:** Habits and Mood for week, month and year, plus an on-device
   Apple Intelligence mood summary.
-- **Widgets, Siri, Shortcuts, Control Center** and a Focus-mode filter.
+- **Widgets:** Today's Habits, Mood Weather, Habit Streak, This Week, Focus.
+- **Siri, Shortcuts, Control Center** and a Focus-mode filter.
 - **Settings:** corner theme switch, reminders, focus settings, CSV/JSON export.
 
 The user-facing guide is in [`docs/wiki/`](docs/wiki/Home.md) and as a web page
@@ -79,7 +80,7 @@ HabitTracking/                 the app
     DataExporter.swift         CSV / JSON export
     AdDemo.swift, CheckInSelfTest.swift   debug-only tools
   Intents/                     App Intents, Siri phrases, Focus filter
-HabitWidgets/                  Today's Habits widget, Focus Live Activity,
+HabitWidgets/                  five widgets, Focus Live Activity,
                                Control Center control
 docs/                          roadmap, privacy, audit, wiki, marketing
 index.html, privacy-policy.html, help.html   public web pages
@@ -117,11 +118,12 @@ Debug builds only (Edit Scheme → Arguments):
 | --- | --- |
 | `-startTab N` | Opens a tab (0 Home, 1 Habits, 2 Mood, 3 Reports, 4 Focus) |
 | `-showOnboarding YES` | Shows the welcome tour even when habits exist |
+| `-openLink habittracking://reports` | Opens a widget link at launch |
 | `-openSettings YES` | Opens Settings at launch |
 | `-reportSection Mood -reportPeriod Month` | Opens a report |
 | `-debugSeedMoods 60` | Fills the last 60 days with sample moods |
 | `-debugCheckInSelfTest YES` | Runs the check-in rules on a throwaway store; results in the console and `Documents/selftest.txt` |
-| `-adDemo celebrate` / `focus` / `bands` | Plays an ad scene on clean sample data (see `docs/marketing/`) |
+| `-adDemo celebrate` / `focus` / `bands` / `weather` / `forgive` / `autolog` | Plays an ad scene on clean sample data (see `docs/marketing/`) |
 | `-demoThemeSwitch YES`, `-demoCelebration one` / `all` | Animation demos |
 | `-app.appearance light` / `dark` | Forces the theme |
 

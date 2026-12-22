@@ -35,11 +35,7 @@ struct HabitEntity: AppEntity {
 struct HabitEntityQuery: EntityStringQuery {
     @MainActor
     private func activeHabits() throws -> [Habit] {
-        let activeStatus = HabitStatus.active
-        return try ModelContainer.shared.mainContext.fetch(FetchDescriptor<Habit>(
-            predicate: #Predicate { $0.status == activeStatus },
-            sortBy: [SortDescriptor(\.name)]
-        ))
+        try HabitActions.activeHabits(in: ModelContainer.shared.mainContext)
     }
 
     @MainActor
@@ -191,11 +187,7 @@ struct TodayProgressIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let activeStatus = HabitStatus.active
-        let habits = try ModelContainer.shared.mainContext.fetch(FetchDescriptor<Habit>(
-            predicate: #Predicate { $0.status == activeStatus },
-            sortBy: [SortDescriptor(\.name)]
-        )).filter { $0.isScheduledForDate(Date()) }
+        let habits = try HabitActions.activeHabits(in: ModelContainer.shared.mainContext).filter { $0.isScheduledForDate(Date()) }
 
         guard !habits.isEmpty else {
             return .result(dialog: "You have no habits scheduled for today.")

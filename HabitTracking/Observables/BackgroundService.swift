@@ -44,13 +44,7 @@ final class BackgroundFetchService {
     @MainActor
     private func updateStreaks(context: ModelContext) async {
         do {
-            let activeStatus = HabitStatus.active
-            let descriptor = FetchDescriptor<Habit>(
-                predicate: #Predicate<Habit> { habit in
-                    habit.status == activeStatus
-                }
-            )
-            let habits = try context.fetch(descriptor)
+            let habits = try HabitActions.activeHabits(in: context)
             
             // Recalculate every streak: resets broken ones, keeps ones protected by a streak freeze.
             // updateStreak() only writes when the value changes, so unchanged habits cause no sync traffic.

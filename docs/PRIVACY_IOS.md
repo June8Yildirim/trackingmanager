@@ -39,7 +39,8 @@ than needed to serve the request):
   **private** CloudKit database. The developer cannot read it. Apple's guidance
   treats data that only the user can access in their own iCloud as not
   collected.
-- **App Store version check** (at most once a day) sends only the app's public
+- **App Store version check** (at most once a day, or each time the
+  app opens while an update is required) sends only the app's public
   App Store ID and the storefront country to `itunes.apple.com`. It contains no user data and is not
   stored by the developer.
 - **On-device AI**, notifications, widgets and Live Activities all run locally.

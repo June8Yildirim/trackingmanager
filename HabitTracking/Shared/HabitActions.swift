@@ -177,6 +177,12 @@ enum HabitActions {
         increment(habit, by: minutes, on: date)
     }
 
+    /// Every active habit, A–Z. Before iOS 27 SwiftData can't filter on an enum: `#Predicate { $0.status == … }`
+    /// compiles but throws `unsupportedPredicate` when fetched (seen on 26.2), so the filter runs here.
+    static func activeHabits(in context: ModelContext) throws -> [Habit] {
+        try context.fetch(FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.name)])).filter { $0.status == .active }
+    }
+
     /// Finds a habit by its UUID string.
     static func habit(withID id: String, in context: ModelContext) -> Habit? {
         guard let uuid = UUID(uuidString: id) else { return nil }

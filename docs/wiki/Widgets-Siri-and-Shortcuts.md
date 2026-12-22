@@ -1,15 +1,20 @@
 # Widgets, Siri & Shortcuts
 
-## Home Screen and Lock Screen widget
-
-**Today's Habits** shows today's progress, and you can check habits off right
-from the widget.
+## Home Screen and Lock Screen widgets
 
 1. Touch and hold the Home Screen → **Edit** → **Add Widget**.
-2. Search **Habitizer** → **Today's Habits**, choose a size, **Add Widget**.
+2. Search **Habitizer**, pick a widget and a size, **Add Widget**.
 
-Small, medium and large sizes are available for the Home Screen, plus
-circular, rectangular and inline versions for the Lock Screen.
+| Widget | Shows | Home Screen | Lock Screen |
+| --- | --- | --- | --- |
+| **Today's Habits** | Today's progress; check habits off from the widget | Small, medium, large | Circular, rectangular, inline |
+| **Mood Weather** | Today's mood as weather, and the last seven days (medium). Nothing logged yet? Tap a face to log it | Small, medium | Rectangular, inline |
+| **Habit Streak** | One habit's streak, a check button, and 16 weeks of history (medium) | Small, medium | Circular, rectangular, inline |
+| **This Week** | How much you did each day this week | Small, medium | Rectangular |
+| **Focus** | Timed habits with today's minutes; tap one to start the timer on it | Small, medium | Circular |
+
+**Habit Streak** follows your longest running streak. To pick a habit, touch
+and hold the widget → **Edit Widget** → **Habit**.
 
 Timed (duration) habits need the Focus timer, so they open the app instead.
 The widget updates as soon as you tap a habit in it. Habits you've skipped

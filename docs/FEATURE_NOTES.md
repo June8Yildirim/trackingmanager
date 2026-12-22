@@ -20,7 +20,7 @@ paid-tier extras · P5 paid version itself · — turned down. Habitizer stays
 **free** for the near future, so anything that only makes sense in a paid
 version is P4 or P5.
 
-**Counts:** Candidate 25, Done 23, Idea 23, Deferred 15, Turned down 5, Planned 2, In progress 1, Decision pending 1; 95 in total.
+**Counts:** Candidate 24, Done 24, Idea 23, Deferred 15, Turned down 5, Planned 2, In progress 1, Decision pending 1; 95 in total.
 
 **Sections:**
 1. P1: next update
@@ -80,7 +80,7 @@ Reasons to come back every day and every week: richer history, widgets, insights
 | [F-05](#f-05) | Checklist habit type                       | Habits        | Candidate        | P2       |
 | [F-07](#f-07) | Habit stacking / routines                  | Habits        | Deferred         | P2       |
 | [F-08](#f-08) | Pause with preserved streak                | Habits        | Candidate        | P2       |
-| [F-16](#f-16) | Streak and mood widgets                    | Widgets       | Candidate        | P2       |
+| [F-16](#f-16) | Streak and mood widgets                    | Widgets       | Done             | P2       |
 | [F-17](#f-17) | Focus timer widget / Lock Screen accessory | Widgets       | Candidate        | P2       |
 | [F-18](#f-18) | More App Intents and Shortcuts             | Integrations  | Candidate        | P2       |
 | [F-20](#f-20) | Live Activity redesign + session intention | Focus         | Candidate        | P2       |
@@ -582,7 +582,11 @@ Pause a habit for a chosen period without breaking the streak. Extends F-02. Tod
 
 <a id="f-16"></a>
 <details>
-<summary><b>F-16 · Streak and mood widgets</b> — Widgets · Candidate · P2</summary>
+<summary><b>F-16 · Streak and mood widgets</b> — Widgets · Done · P2</summary>
+
+**Done 2026-12-21.** Four widgets besides Today's Habits: Mood Weather (one-tap logging), Habit Streak (choose the habit), This Week, and Focus (starts the timer on a timed habit through `habittracking://focus?habit=<id>`). Also fixed: active habits were fetched with an enum predicate that throws before iOS 27, which left Today's Habits empty and broke habit reminders, streak refresh and Siri; everything now uses `HabitActions.activeHabits(in:)`.
+
+**Original plan:**
 
 *(Was roadmap #14.)* Small / medium widgets for best streak, week completion or today's mood. Only Today's Habits exists now. Reuse `TodaySnapshot` loading and reload all timelines after writes.
 

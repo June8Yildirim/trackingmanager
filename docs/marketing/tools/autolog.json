@@ -1,0 +1,87 @@
+{
+ "source": "RAW_DIR/raw_autolog.mov",
+ "icon": "./HabitTracking/Assets.xcassets/AppIcon.appiconset/ItunesArtwork@2x.png",
+ "tagline": "Do the habit. It logs itself.",
+ "segments": [
+  {
+   "start": 7.3,
+   "end": 9.1
+  },
+  {
+   "start": 9.7,
+   "end": 13.8
+  },
+  {
+   "start": 13.8,
+   "end": 24.7,
+   "speed": 3
+  },
+  {
+   "start": 24.7,
+   "end": 28.8
+  },
+  {
+   "start": 29.2,
+   "end": 33.6
+  }
+ ],
+ "captions": [
+  {
+   "from": 0,
+   "to": 3.0,
+   "text": "My habits *check themselves off*"
+  },
+  {
+   "from": 3.0,
+   "to": 5.9,
+   "text": "Pick a habit.\nPress play."
+  },
+  {
+   "from": 5.9,
+   "to": 10.1,
+   "text": "20 minutes later…"
+  },
+  {
+   "from": 10.1,
+   "to": 13.6,
+   "text": "It logged the time\n*for me*"
+  },
+  {
+   "from": 13.6,
+   "to": 30,
+   "text": "Read: done.\n*I never ticked it.*"
+  }
+ ],
+ "zooms": [
+  {
+   "at": 0.1,
+   "scale": 1.42,
+   "y": 0.85,
+   "dur": 0.6
+  },
+  {
+   "at": 1.5,
+   "scale": 1,
+   "y": 0.5,
+   "dur": 0.3
+  },
+  {
+   "at": 10.5,
+   "scale": 1.42,
+   "y": 0.2,
+   "dur": 0.8
+  },
+  {
+   "at": 13.3,
+   "scale": 1,
+   "y": 0.5,
+   "dur": 0.3
+  },
+  {
+   "at": 14.6,
+   "scale": 1.42,
+   "y": 0.85,
+   "dur": 0.8
+  }
+ ]
+}

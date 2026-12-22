@@ -42,16 +42,12 @@ enum WidgetDataStore {
     /// One container per widget process; the widget never syncs with iCloud itself.
     static let container: ModelContainer? = try? SharedStore.makeContainer(cloudKit: false)
 
-    static func loadToday(now: Date = Date()) -> TodaySnapshot {
+    static func loadToday(now: Date = Date(), container: ModelContainer? = container) -> TodaySnapshot {
         guard let container else { return .empty }
         let context = ModelContext(container)
         let calendar = Calendar.current
 
-        let activeStatus = HabitStatus.active
-        let habits = (try? context.fetch(FetchDescriptor<Habit>(
-            predicate: #Predicate { $0.status == activeStatus },
-            sortBy: [SortDescriptor(\.name)]
-        ))) ?? []
+        let habits = (try? HabitActions.activeHabits(in: context)) ?? []
 
         let items = habits
             .filter { isDueToday($0, now: now) }

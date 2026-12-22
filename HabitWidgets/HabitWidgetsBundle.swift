@@ -10,6 +10,10 @@ import WidgetKit
 struct HabitWidgetsBundle: WidgetBundle {
     var body: some Widget {
         TodayHabitsWidget()
+        MoodWeatherWidget()
+        HabitStreakWidget()
+        WeekWidget()
+        FocusWidget()
         FocusLiveActivity()
         FocusControl()
     }

@@ -97,10 +97,7 @@ final class NotificationManager: NSObject {
         guard allowed else { return }
 
         let context = ModelContext(container)
-        let activeStatus = HabitStatus.active
-        let habits = (try? context.fetch(FetchDescriptor<Habit>(
-            predicate: #Predicate { $0.status == activeStatus }
-        ))) ?? []
+        let habits = (try? HabitActions.activeHabits(in: context)) ?? []
         // Paused and archived habits don't remind
         let reminderHabits = habits.filter {
             $0.isReminderEnabled && $0.reminderTime != nil && ($0.status == .active || $0.status == .disactive)

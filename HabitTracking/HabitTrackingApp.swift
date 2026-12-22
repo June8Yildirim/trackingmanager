@@ -22,6 +22,7 @@ struct HabitTrackingApp: App {
     private static let backgroundTaskIdentifier = "ca.yildirim.HabitTracking.refresh"
     /// Set when the store opened in a fallback mode at launch (see `StoreHealth`).
     @State private var storeIssue = StoreHealth.issue
+    private let versionChecker = AppVersionChecker.shared
     
     init() {
         container = ModelContainer.shared
@@ -36,13 +37,21 @@ struct HabitTrackingApp: App {
     
     var body: some Scene {
         WindowGroup {
-            MainTabView()
-                .preferredColorScheme(appearance.colorScheme)
-                .fullScreenCover(isPresented: .init(get: { !hasCompletedOnboarding && !SharedStore.isRunningForPreviews },
-                                                    set: { if !$0 { hasCompletedOnboarding = true } })) {
-                    OnboardingView()
+            ZStack {
+                if versionChecker.isUpdateAvailable && !SharedStore.isRunningForPreviews {
+                    // Swapped in for the app, not laid over it, so open sheets and onboarding go away too
+                    UpdateRequiredView()
                         .preferredColorScheme(appearance.colorScheme)
+                } else {
+                    MainTabView()
+                        .preferredColorScheme(appearance.colorScheme)
+                        .fullScreenCover(isPresented: .init(get: { !hasCompletedOnboarding && !SharedStore.isRunningForPreviews },
+                                                            set: { if !$0 { hasCompletedOnboarding = true } })) {
+                            OnboardingView()
+                                .preferredColorScheme(appearance.colorScheme)
+                        }
                 }
+            }
                 .onAppear {
                     BackgroundFetchService.shared.setup(modelContainer: container)
 //                    #if DEBUG || targetEnvironment(simulator) || DEVELOPMENT
@@ -81,6 +90,10 @@ struct HabitTrackingApp: App {
                         DataSeeder.shared.loadSampleDataIfNeeded(context: context)
                         #endif
                     #if DEBUG
+                    // Debug builds: `-openLink habittracking://reports` opens a widget link at launch
+                    if let link = UserDefaults.standard.string(forKey: "openLink").flatMap(URL.init(string:)) {
+                        AppRouter.shared.handle(url: link)
+                    }
                     // Debug builds: `-debugSeedMoods 60` fills the last N days with sample moods (for report checks)
                     let seedDays = UserDefaults.standard.integer(forKey: "debugSeedMoods")
                     if seedDays > 0 {

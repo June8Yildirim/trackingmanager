@@ -66,7 +66,11 @@ struct DailyHabitsScreen: View {
         }
         // On a heavy (dusky or rainy) day, the habits you usually manage come first: an easy win to start
         guard isEasiestFirst else { return incomplete }
-        return incomplete.sorted { $0.completionRate > $1.completionRate }
+        // The last 30 days, missed days included (`completionRate` alone only sees days with a check-in)
+        return incomplete
+            .map { (habit: $0, rate: $0.completionRate(lastDays: 30) ?? 0) }
+            .sorted { $0.rate > $1.rate }
+            .map(\.habit)
     }
 
     private var isEasiestFirst: Bool {

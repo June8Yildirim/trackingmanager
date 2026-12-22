@@ -16,6 +16,8 @@ enum AppStoreInfo {
     static let id = "6757522855"
 }
 
+/// Compares the installed version with the App Store's. While a newer one is out,
+/// `isUpdateAvailable` is true and `UpdateRequiredView` replaces the whole app.
 @MainActor
 @Observable
 class AppVersionChecker {
@@ -32,13 +34,49 @@ class AppVersionChecker {
     private var appStoreID: String { AppStoreInfo.id }
     /// Look the version up at most once a day.
     private static let lastCheckKey = "appVersionChecker.lastCheck"
+    // The last answer is kept, so relaunching (or going offline) doesn't lift the update screen
+    private static let storeVersionKey = "appVersionChecker.storeVersion"
+    private static let storeMinimumOSKey = "appVersionChecker.storeMinimumOS"
+    private static let storeURLKey = "appVersionChecker.storeURL"
 
     private init() {
         currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        let defaults = UserDefaults.standard
+        #if DEBUG
+        if let version = Self.debugStoreVersion {
+            apply(storeVersion: version, minimumOS: nil, url: nil)
+            return
+        }
+        #endif
+        apply(storeVersion: defaults.string(forKey: Self.storeVersionKey),
+              minimumOS: defaults.string(forKey: Self.storeMinimumOSKey),
+              url: defaults.string(forKey: Self.storeURLKey))
+    }
+
+    #if DEBUG
+    /// Debug builds: `-debugStoreVersion 99.0` pretends that version is on the App Store
+    private static var debugStoreVersion: String? { UserDefaults.standard.string(forKey: "debugStoreVersion") }
+    #endif
+
+    private func apply(storeVersion: String?, minimumOS: String?, url: String?) {
+        latestVersion = storeVersion
+        appStoreURL = url.flatMap { URL(string: $0) }
+        guard let storeVersion else {
+            isUpdateAvailable = false
+            return
+        }
+        // Never lock out a device whose iOS is too old to install the new version
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let deviceOS = "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
+        let canInstall = minimumOS.map { !isVersionGreater($0, than: deviceOS) } ?? true
+        isUpdateAvailable = canInstall && isVersionGreater(storeVersion, than: currentVersion)
     }
 
     func checkForUpdates() async {
         guard !isChecking, !appStoreID.isEmpty else { return }
+        #if DEBUG
+        guard Self.debugStoreVersion == nil else { return }
+        #endif
         let defaults = UserDefaults.standard
         if let last = defaults.object(forKey: Self.lastCheckKey) as? Date,
            Date().timeIntervalSince(last) < 24 * 60 * 60, !isUpdateAvailable {
@@ -50,19 +88,21 @@ class AppVersionChecker {
         do {
             let country = Locale.current.region?.identifier.lowercased() ?? "us"
             guard let url = URL(string: "https://itunes.apple.com/lookup?id=\(appStoreID)&country=\(country)") else { return }
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData))
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let results = json["results"] as? [[String: Any]] else { return }
             defaults.set(Date(), forKey: Self.lastCheckKey)
 
-            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let results = json["results"] as? [[String: Any]],
-                  let storeVersion = results.first?["version"] as? String else { return }
-
-            latestVersion = storeVersion
-            if let trackUrl = results.first?["trackViewUrl"] as? String {
-                appStoreURL = URL(string: trackUrl)
-            }
-            isUpdateAvailable = isVersionGreater(storeVersion, than: currentVersion)
+            // No listing in this storefront means there's nothing to update to: all nil, which unblocks
+            let listing = results.first
+            let version = listing?["version"] as? String
+            let minimumOS = listing?["minimumOsVersion"] as? String
+            let storeURL = listing?["trackViewUrl"] as? String
+            defaults.set(version, forKey: Self.storeVersionKey)
+            defaults.set(minimumOS, forKey: Self.storeMinimumOSKey)
+            defaults.set(storeURL, forKey: Self.storeURLKey)
+            apply(storeVersion: version, minimumOS: minimumOS, url: storeURL)
         } catch {
             print("Version check error: \(error)")
         }
