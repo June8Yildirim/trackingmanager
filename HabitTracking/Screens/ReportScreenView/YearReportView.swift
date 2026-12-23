@@ -10,7 +10,7 @@
 import SwiftUI
 
 extension ReportRange {
-    static func year(offset: Int, calendar: Calendar = .current) -> ReportRange {
+    static func year(offset: Int, calendar: Calendar = .app) -> ReportRange {
         let today = calendar.startOfDay(for: Date())
         let base = calendar.date(byAdding: .year, value: offset, to: today) ?? today
         let interval = calendar.dateInterval(of: .year, for: base)!
@@ -43,6 +43,8 @@ struct YearReport {
     /// Rate per month, nil for months that haven't started or had nothing due.
     let monthRates: [Double?]
     let habitRows: [Row]
+    /// Each month's rate split by habit: the shares of a month add up to its rate.
+    let monthShares: [[HabitShare]]
 
     struct Row: Identifiable {
         let habit: Habit
@@ -62,6 +64,11 @@ struct YearReport {
         self.monthRates = perMonth.map { stats in
             let due = stats.reduce(0) { $0 + $1.due }
             return due > 0 ? Double(stats.reduce(0) { $0 + $1.done }) / Double(due) : nil
+        }
+        self.monthShares = perMonth.map { stats in
+            let due = stats.reduce(0) { $0 + $1.due }
+            guard due > 0 else { return [] }
+            return stats.filter { $0.done > 0 }.map { HabitShare(habit: $0.habit, share: Double($0.done) / Double(due)) }
         }
         self.habitRows = relevant.enumerated().map { index, habit in
             let rates: [Double?] = perMonth.map { stats in
@@ -116,11 +123,20 @@ struct YearReport {
     }
 }
 
-/// 12 monthly bars; the latest month is labelled and darkest.
+/// One habit's part of a month's bar, 0...1 of the bar's full height.
+struct HabitShare: Identifiable {
+    let habit: Habit
+    let share: Double
+    var id: UUID { habit.id }
+}
+
+/// 12 monthly bars; the latest month is labelled. With `shares`, each bar is stacked from the
+/// habits in their own colours; otherwise it's one tint, darkest for the latest month.
 struct YearBars: View {
     let rates: [Double?]
     let months: [ReportRange]
     var tint: Color = .accent
+    var shares: [[HabitShare]]?
 
     var body: some View {
         let latest = rates.lastIndex { $0 != nil }
@@ -133,7 +149,20 @@ struct YearBars: View {
                     GeometryReader { geo in
                         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
                         ZStack(alignment: .bottom) {
-                            if let rate = rates[index] {
+                            if let shares, rates[index] != nil {
+                                shape.fill(Color.secondary.opacity(0.16))
+                                VStack(spacing: 0) {
+                                    ForEach(shares[index].reversed()) { part in
+                                        let height = geo.size.height * part.share
+                                        Rectangle()
+                                            .fill(part.habit.swiftUIColor)
+                                            .frame(height: max(0, height - (height > 4 ? 1 : 0)))
+                                            .padding(.top, height > 4 ? 1 : 0)
+                                    }
+                                }
+                                .frame(maxHeight: .infinity, alignment: .bottom)
+                                .clipShape(shape)
+                            } else if let rate = rates[index] {
                                 shape.fill(tint.opacity(0.2))
                                 shape.fill(tint.opacity(index == latest ? 1 : 0.55))
                                     .frame(height: max(rate > 0 ? 5 : 0, geo.size.height * rate))

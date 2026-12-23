@@ -15,7 +15,7 @@ struct MonthCalendarView: View {
     let colorScheme: ColorScheme
     
     @State private var selectedMonth: Date = Date()
-    private let calendar = Calendar.current
+    private let calendar = Calendar.app
     
     private var monthInterval: DateInterval {
         calendar.dateInterval(of: .month, for: selectedMonth) ?? DateInterval(start: selectedMonth, end: selectedMonth)

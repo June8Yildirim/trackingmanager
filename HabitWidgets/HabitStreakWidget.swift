@@ -93,7 +93,7 @@ extension WidgetDataStore {
         guard let habit = habits.first(where: { $0.id.uuidString == habitID })
                 ?? habits.max(by: { $0.currentStreak < $1.currentStreak }) else { return nil }
 
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let today = calendar.startOfDay(for: now)
         let result = habit.calculateStreak(asOf: now)
         let records = habit.completions ?? []

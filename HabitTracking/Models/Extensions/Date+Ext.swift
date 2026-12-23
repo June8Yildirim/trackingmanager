@@ -12,7 +12,7 @@ import Foundation
 
 extension Date {
     func startOfWeek(
-        using calendar: Calendar = Calendar.current,
+        using calendar: Calendar = Calendar.app,
         weekStartsOn: WeekDay = .monday
     ) -> Date {
         let components = calendar.dateComponents(
@@ -33,11 +33,11 @@ extension Date {
         ) ?? startOfWeek
     }
     func previousMonth() -> Date {
-        Calendar.current.date(byAdding: .month, value: -1, to: self)!
+        Calendar.app.date(byAdding: .month, value: -1, to: self)!
     }
 
     func nextMonth() -> Date {
-        Calendar.current.date(byAdding: .month, value: 1, to: self)!
+        Calendar.app.date(byAdding: .month, value: 1, to: self)!
     }
 
     var monthYearString: String {
@@ -47,7 +47,7 @@ extension Date {
     }
     
     func endOfWeek(
-        using calendar: Calendar = Calendar.current,
+        using calendar: Calendar = Calendar.app,
         weekStartsOn: WeekDay = .monday
     ) -> Date {
         let startOfWeek = self.startOfWeek(
@@ -57,12 +57,12 @@ extension Date {
         return calendar.date(byAdding: .day, value: 6, to: startOfWeek) ?? self
     }
 
-    func startOfMonth(using calendar: Calendar = Calendar.current) -> Date {
+    func startOfMonth(using calendar: Calendar = Calendar.app) -> Date {
         let components = calendar.dateComponents([.year, .month], from: self)
         return calendar.date(from: components) ?? self
     }
 
-    func endOfMonth(using calendar: Calendar = Calendar.current) -> Date {
+    func endOfMonth(using calendar: Calendar = Calendar.app) -> Date {
         let startOfMonth = self.startOfMonth(using: calendar)
         return calendar.date(
             byAdding: DateComponents(month: 1, day: -1),
@@ -70,7 +70,7 @@ extension Date {
         ) ?? self
     }
 
-    func daysInCurrentMonth(using calendar: Calendar = Calendar.current) -> Int
+    func daysInCurrentMonth(using calendar: Calendar = Calendar.app) -> Int
     {
         let range = calendar.range(of: .day, in: .month, for: self)
         return range?.count ?? 30

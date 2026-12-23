@@ -37,6 +37,7 @@ enum AdDemo {
         d.set(true, forKey: OnboardingView.completedKey)
         d.set(true, forKey: "hasLoadedSampleData_v4")
         d.set(true, forKey: "checkIns.reconciled.v1")
+        d.set(!d.bool(forKey: "debugSameColors"), forKey: "habitColors.distinct.v1")
         d.set(true, forKey: "celebrations.enabled")
         d.set(AppAppearance.light.rawValue, forKey: AppAppearance.storageKey)
         // The autolog scene stays on the timer, where the "Added 20 min to Read" message shows
@@ -82,6 +83,8 @@ enum AdDemo {
             habit.reminderTime = calendar.date(bySettingHour: spec.hour, minute: spec.minute, second: 0, of: today)
             habit.tags = spec.tags
             habit.sortOrder = index + 1
+            // `-debugSameColors YES`: all blue, to try giving each habit its own colour
+            if UserDefaults.standard.bool(forKey: "debugSameColors") { habit.colorHex = "#007AFF" }
             context.insert(habit)
             // History: most days done, a few misses, recent run unbroken (nice streaks)
             for offset in 1...40 {

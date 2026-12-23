@@ -86,7 +86,8 @@ struct OnboardingView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(OnboardingView.completedKey) private var hasCompleted = false
+    /// Closes onboarding.
+    var onFinish: () -> Void = {}
 
     @State private var step = Step.welcome
     @State private var goals: Set<HabitCategory> = []
@@ -384,21 +385,24 @@ struct OnboardingView: View {
         isFinishing = true
         let starters = addHabits ? StarterHabit.all.filter { picked.contains($0) } : []
         let wantsReminders = addHabits && remindersOn && !starters.isEmpty
-        Task {
+        var existing = (try? modelContext.fetch(FetchDescriptor<Habit>())) ?? []
+        for starter in starters {
+            let habit = starter.makeHabit()
+            habit.colorHex = HabitColors.pick(preferred: habit.colorHex, avoiding: existing).hex
+            existing.append(habit)
             if wantsReminders {
-                _ = await NotificationManager.shared.requestAuthorization()
+                habit.isReminderEnabled = true
+                habit.reminderTime = reminderTime
             }
-            for starter in starters {
-                let habit = starter.makeHabit()
-                if wantsReminders {
-                    habit.isReminderEnabled = true
-                    habit.reminderTime = reminderTime
-                }
-                modelContext.insert(habit)
-            }
-            try? modelContext.save()
+            modelContext.insert(habit)
+        }
+        try? modelContext.save()
+        // Close first: iOS can take its time over permission and scheduling, and waiting for it
+        // here left people stuck on this screen
+        onFinish()
+        Task {
+            if wantsReminders { await NotificationManager.shared.requestAuthorization() }
             await NotificationManager.shared.refreshAll()
-            hasCompleted = true
         }
     }
 }

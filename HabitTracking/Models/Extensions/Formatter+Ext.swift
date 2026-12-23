@@ -100,7 +100,7 @@ extension Date {
         }
 
         // Create calendar and components
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         var components = calendar.dateComponents(
             [.year, .month, .day],
             from: baseDate
@@ -113,11 +113,11 @@ extension Date {
     }
 
     func previousMonth() -> Date {
-        Calendar.current.date(byAdding: .month, value: -1, to: self)!
+        Calendar.app.date(byAdding: .month, value: -1, to: self)!
     }
 
     func nextMonth() -> Date {
-        Calendar.current.date(byAdding: .month, value: 1, to: self)!
+        Calendar.app.date(byAdding: .month, value: 1, to: self)!
     }
 
     var monthYearString: String {
@@ -136,7 +136,7 @@ extension Date {
         DateFormatter.weekDay.string(from: self)
     }
     var startOfWeek: Date {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let components = calendar.dateComponents(
             [.yearForWeekOfYear, .weekOfYear],
             from: self
@@ -145,17 +145,17 @@ extension Date {
     }
     
     var endOfWeek: Date {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         return calendar.date(byAdding: .day, value: 6, to: self.startOfWeek)!
     }
     var startOfMonth: Date {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let components = calendar.dateComponents([.year, .month], from: self)
         return calendar.date(from: components)!
     }
     
     var endOfMonth: Date {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let components = DateComponents(month: 1, day: -1)
         return calendar.date(byAdding: components, to: self.startOfMonth)!
     }
@@ -179,7 +179,7 @@ extension Date {
         return formatter.string(from: self)
     }
     func isSameDay(as date: Date) -> Bool {
-        Calendar.current.isDate(self, inSameDayAs: date)
+        Calendar.app.isDate(self, inSameDayAs: date)
     }
     var formattedDate: String {
         let formatter = DateFormatter()

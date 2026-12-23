@@ -85,7 +85,7 @@ struct MonthlyMoodCalendarView: View {
             ) {
                 // Weekday headers
                 // Indexed: "T" and "S" repeat, and duplicate IDs made two of them disappear
-                ForEach(Array(["S", "M", "T", "W", "T", "F", "S"].enumerated()), id: \.offset) { _, day in
+                ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { _, day in
                     Text(day)
                         .font(.caption)
                         .fontWeight(.bold)

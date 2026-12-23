@@ -42,6 +42,10 @@ struct WeekReport {
         return best.index
     }
 
+    func doneHabits(dayIndex: Int) -> [Habit] {
+        stats.filter { $0.marks[dayIndex] == .done }.map(\.habit)
+    }
+
     var title: String {
         guard totalDue > 0 else { return "No habits due this week" }
         return "\(totalDone) of \(totalDue) habits done\(isCurrent ? " so far" : "")"
@@ -59,7 +63,8 @@ struct WeekReport {
     }
 }
 
-/// The 7 daily bars: done (dark) under missed (light); today outlined; future days empty.
+/// The 7 daily bars, stacked from the habits done in their own colours; what was missed stays
+/// pale, today is outlined and future days are empty.
 struct WeekBars: View {
     let report: WeekReport
 
@@ -77,8 +82,8 @@ struct WeekBars: View {
                             .font(.system(size: 9, weight: .semibold))
                             .lineLimit(1)
                             .fixedSize()
-                        bar(done: t.done, due: t.due, isToday: isToday, isFuture: isFuture)
-                            .frame(height: 96)
+                        bar(habits: report.doneHabits(dayIndex: index), due: t.due, isToday: isToday, isFuture: isFuture)
+                            .frame(height: 112)
                         Text(weekdayLetter(days[index]))
                             .font(.caption2.weight(isToday ? .bold : .regular))
                             .foregroundStyle(.secondary)
@@ -92,28 +97,31 @@ struct WeekBars: View {
         }
     }
 
-    private func bar(done: Int, due: Int, isToday: Bool, isFuture: Bool) -> some View {
+    private func bar(habits: [Habit], due: Int, isToday: Bool, isFuture: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-        let fraction = due > 0 ? CGFloat(done) / CGFloat(due) : 0
-        return GeometryReader { geo in
-            ZStack(alignment: .bottom) {
-                if isFuture || due == 0 {
-                    shape.strokeBorder(Color.accent.opacity(0.25), lineWidth: 1)
-                } else {
-                    shape.fill(Color.accent.opacity(0.28))
-                    shape.fill(Color.accent)
-                        .frame(height: max(fraction > 0 ? 6 : 0, geo.size.height * fraction))
-                    if isToday { shape.strokeBorder(Color.primary.opacity(0.7), lineWidth: 1.5) }
-                }
+        return ZStack {
+            if isFuture || due == 0 {
+                shape.strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
+            } else {
+                shape.fill(Color.secondary.opacity(0.16))
+                HabitStack(habits: habits, due: due, showsIcons: true).padding(3)
+                if isToday { shape.strokeBorder(Color.primary.opacity(0.7), lineWidth: 1.5) }
             }
         }
-        .animation(.snappy, value: fraction)
+        .animation(.snappy, value: habits.count)
     }
 
     private var legend: some View {
         HStack(spacing: 12) {
-            legendItem(Color.accent, "Done")
-            legendItem(Color.accent.opacity(0.28), "Missed")
+            HStack(spacing: 4) {
+                HStack(spacing: 1) {
+                    ForEach([Ink.teal, .marigold, .violet]) { ink in
+                        RoundedRectangle(cornerRadius: 1).fill(ink.color).frame(width: 4, height: 9)
+                    }
+                }
+                Text("Done, by habit")
+            }
+            legendItem(Color.secondary.opacity(0.25), "Missed")
             HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 2).strokeBorder(Color.primary.opacity(0.7), lineWidth: 1.2).frame(width: 9, height: 9)
                 Text("Today")

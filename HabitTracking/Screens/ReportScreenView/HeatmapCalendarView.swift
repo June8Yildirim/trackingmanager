@@ -12,7 +12,7 @@ struct HeatmapCalendarView: View {
     let period: ReportScreen.TimePeriod
     @Environment(\.colorScheme) private var colorScheme
     
-    private let calendar = Calendar.current
+    private let calendar = Calendar.app
     
     private var daysToShow: [Date] {
         let now = Date()

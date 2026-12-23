@@ -348,7 +348,7 @@ struct AllHabitScreen: View {
 
     /// Done ÷ scheduled for active habits, from the start of this week to today.
     private func weekRate(_ active: [Habit], _ snapshots: [UUID: HabitSnapshot]) -> Double? {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let today = calendar.startOfDay(for: Date())
         guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return nil }
         var scheduled = 0, done = 0
@@ -488,7 +488,9 @@ struct AllHabitScreen: View {
                     Spacer()
                     Button {
                         withAnimation {
-                            modelContext.insert(starter.makeHabit())
+                            let habit = starter.makeHabit()
+                            habit.colorHex = HabitColors.pick(preferred: habit.colorHex, avoiding: habits).hex
+                            modelContext.insert(habit)
                             try? modelContext.save()
                         }
                     } label: {

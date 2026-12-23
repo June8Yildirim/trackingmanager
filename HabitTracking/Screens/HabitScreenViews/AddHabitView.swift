@@ -35,10 +35,11 @@ struct AddHabitView: View {
     @State private var newTag = ""
     @Query private var allHabits: [Habit]
     @State private var isPermissionDenied = false
+    @State private var didPickColor = false
     
     /// 9:00 AM today, the default reminder time.
     private static var defaultReminderTime: Date {
-        Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
+        Calendar.app.date(bySettingHour: 9, minute: 0, second: 0, of: Date()) ?? Date()
     }
     
     init(habit: Habit? = nil) {
@@ -59,7 +60,7 @@ struct AddHabitView: View {
             _reminderTime = State(initialValue: habit.reminderTime ?? Self.defaultReminderTime)
             _timeOfDay = State(initialValue: habit.timeOfDay)
             _scheduleDays = State(initialValue: Set(habit.customFrequencyDays ?? []))
-            _monthDay = State(initialValue: habit.monthlyDay ?? Calendar.current.component(.day, from: habit.startDate))
+            _monthDay = State(initialValue: habit.monthlyDay ?? Calendar.app.component(.day, from: habit.startDate))
             _tags = State(initialValue: habit.tagList)
         } else {
             // Default values for a new habit are already defined in the property declarations,
@@ -77,7 +78,7 @@ struct AddHabitView: View {
             _reminderTime = State(initialValue: Self.defaultReminderTime)
             _timeOfDay = State(initialValue: .anytime)
             _scheduleDays = State(initialValue: [])
-            _monthDay = State(initialValue: Calendar.current.component(.day, from: Date()))
+            _monthDay = State(initialValue: Calendar.app.component(.day, from: Date()))
             _tags = State(initialValue: [])
         }
     }
@@ -223,6 +224,12 @@ struct AddHabitView: View {
                     iconGrid
                 }
             }
+            .onAppear {
+                // A new habit starts in a colour no other habit has
+                guard habit == nil, !didPickColor else { return }
+                didPickColor = true
+                selectedColor = HabitColors.pick(avoiding: allHabits).hex
+            }
             .navigationTitle(habit == nil ? "New Habit" : "Edit Habit")
             .navigationBarTitleDisplayMode(.inline)
             .formStyle(.grouped)
@@ -309,7 +316,7 @@ struct AddHabitView: View {
             selectedType = template.type
             targetValue = template.target
             unit = template.unit ?? ""
-            selectedColor = Ink.nearest(toHex: template.colorHex).hex
+            selectedColor = HabitColors.pick(preferred: template.colorHex, avoiding: allHabits).hex
             icon = template.icon
             timeOfDay = template.timeOfDay
         }
@@ -370,9 +377,9 @@ struct AddHabitView: View {
         .sensoryFeedback(.selection, trigger: scheduleDays)
     }
 
-    /// Weekdays starting on the user's first day of the week.
+    /// Weekdays, Monday first.
     private var orderedWeekdays: [WeekDay] {
-        let first = Calendar.current.firstWeekday
+        let first = Calendar.app.firstWeekday
         return (0..<7).compactMap { WeekDay(rawValue: (first - 1 + $0) % 7 + 1) }
     }
 
