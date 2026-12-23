@@ -30,7 +30,7 @@ struct WeekSnapshot {
     var perfectDays: Int { soFar.filter { $0.due > 0 && $0.done >= $0.due }.count }
 
     static var placeholder: WeekSnapshot {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let today = calendar.startOfDay(for: Date())
         let done = [5, 6, 4, 6, 3, 0, 0]
         return WeekSnapshot(days: done.enumerated().map { index, count in
@@ -41,7 +41,7 @@ struct WeekSnapshot {
 
 extension WidgetDataStore {
     static func loadWeek(now: Date = Date(), container: ModelContainer? = container) -> WeekSnapshot {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let today = calendar.startOfDay(for: now)
         let start = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
         let dates = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
@@ -159,7 +159,7 @@ struct WeekWidgetView: View {
     private func bars(labels: Bool, radius: CGFloat) -> some View {
         HStack(spacing: labels ? 5 : 3) {
             ForEach(snapshot.days) { day in
-                let isToday = Calendar.current.isDate(day.date, inSameDayAs: snapshot.today)
+                let isToday = Calendar.app.isDate(day.date, inSameDayAs: snapshot.today)
                 VStack(spacing: 4) {
                     GeometryReader { proxy in
                         ZStack(alignment: .bottom) {

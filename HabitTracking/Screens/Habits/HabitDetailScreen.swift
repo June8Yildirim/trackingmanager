@@ -19,7 +19,7 @@ struct HabitDetailScreen: View {
     @State private var confirmingDelete = false
     @State private var showingNote = false
     @State private var showingSkipDays = false
-    @State private var month = Calendar.current.startOfMonth(for: Date())
+    @State private var month = Calendar.app.startOfMonth(for: Date())
 
     private var color: Color { habit.swiftUIColor }
 
@@ -175,7 +175,7 @@ struct HabitDetailScreen: View {
 
     private func lastDoneText(_ done: Set<Date>) -> String {
         guard let last = done.max() else { return "Never" }
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         if calendar.isDateInToday(last) { return "Today" }
         if calendar.isDateInYesterday(last) { return "Yesterday" }
         return last.formatted(.dateTime.month(.abbreviated).day())
@@ -296,7 +296,7 @@ struct YearHeatmap: View {
     var gap: CGFloat = 3
 
     var body: some View {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let today = calendar.startOfDay(for: Date())
         let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
         let firstWeek = calendar.date(byAdding: .weekOfYear, value: -52, to: weekStart) ?? weekStart
@@ -354,7 +354,7 @@ struct MonthHeatmap: View {
     let earliest: Date
 
     var body: some View {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let today = calendar.startOfDay(for: Date())
         let days = calendar.range(of: .day, in: .month, for: month) ?? 1..<31
         let leading = (calendar.component(.weekday, from: month) - calendar.firstWeekday + 7) % 7
@@ -408,7 +408,7 @@ struct MonthHeatmap: View {
     }
 
     private func step(_ months: Int) {
-        if let next = Calendar.current.date(byAdding: .month, value: months, to: month) {
+        if let next = Calendar.app.date(byAdding: .month, value: months, to: month) {
             withAnimation(.snappy) { month = next }
         }
     }

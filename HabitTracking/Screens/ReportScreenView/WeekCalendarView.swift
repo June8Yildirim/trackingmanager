@@ -15,7 +15,7 @@ struct WeekCalendarView: View {
     let colorScheme: ColorScheme
     
     @State private var selectedWeek: Date = Date()
-    private let calendar = Calendar.current
+    private let calendar = Calendar.app
     
     private var weekInterval: DateInterval {
         calendar.dateInterval(of: .weekOfYear, for: selectedWeek) ?? DateInterval(start: selectedWeek, end: selectedWeek)
@@ -186,7 +186,7 @@ struct CompactDayView: View {
         return formatter.string(from: date)
     }
     
-    private var isToday: Bool { Calendar.current.isDateInToday(date) }
+    private var isToday: Bool { Calendar.app.isDateInToday(date) }
 
     var body: some View {
         VStack(alignment: .center, spacing: 4) {

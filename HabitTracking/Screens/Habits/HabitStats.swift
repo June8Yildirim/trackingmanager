@@ -18,7 +18,7 @@ extension Habit {
         case .daily:
             parts.append("Daily")
         case .weekly, .custom:
-            let days = (customFrequencyDays ?? []).sorted { $0.rawValue < $1.rawValue }
+            let days = (customFrequencyDays ?? []).sorted { ($0.rawValue + 5) % 7 < ($1.rawValue + 5) % 7 } // Monday first
             if days.isEmpty {
                 parts.append(type == .periodic && targetValue > 1 ? "\(targetValue)× a week" : "Weekly")
             } else if days.count == 7 {
@@ -187,6 +187,56 @@ enum HabitOrdering {
     }
 }
 
+// MARK: - Colors
+
+/// Keeps habits in different colours, so charts can tell them apart.
+@MainActor
+enum HabitColors {
+    /// Handed out in this order: neighbours are far apart in hue.
+    private static let order: [Ink] = [.sky, .tangerine, .violet, .fern, .rose, .marigold, .teal,
+                                       .tomato, .indigo, .moss, .berry, .clay, .slate]
+    private static let doneKey = "habitColors.distinct.v1"
+
+    /// `preferred` if no habit has it yet, else a free colour, else (more habits than colours) the least used.
+    static func pick(preferred hex: String? = nil, avoiding habits: [Habit]) -> Ink {
+        var uses: [Ink: Int] = [:]
+        for habit in habits where habit.isActiveStatus { uses[Ink.nearest(toHex: habit.colorHex), default: 0] += 1 }
+        if let hex {
+            let ink = Ink.nearest(toHex: hex)
+            if uses[ink] == nil { return ink }
+        }
+        return order.enumerated().min { (uses[$0.element] ?? 0, $0.offset) < (uses[$1.element] ?? 0, $1.offset) }!.element
+    }
+
+    /// Once: habits sharing a colour get their own. The oldest keeps it. Colours picked later are left alone.
+    static func separateOnce(in context: ModelContext) {
+        guard !UserDefaults.standard.bool(forKey: doneKey) else { return }
+        let habits = ((try? context.fetch(FetchDescriptor<Habit>())) ?? [])
+            .filter(\.isActiveStatus)
+            .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+        // Nothing yet (say, iCloud still loading): try again next launch
+        guard !habits.isEmpty else { return }
+
+        var seen = Set<Ink>()
+        var settled: [Habit] = [], sharing: [Habit] = []
+        for habit in habits {
+            if seen.insert(Ink.nearest(toHex: habit.colorHex)).inserted { settled.append(habit) } else { sharing.append(habit) }
+        }
+        for habit in sharing {
+            habit.colorHex = pick(avoiding: settled).hex
+            habit.updatedAt = Date()
+            settled.append(habit)
+        }
+        do {
+            try context.save()
+            UserDefaults.standard.set(true, forKey: doneKey)
+            if !sharing.isEmpty { WidgetCenter.shared.reloadAllTimelines() }
+        } catch {
+            context.rollback()
+        }
+    }
+}
+
 // MARK: - Actions shared by the list and the detail screen
 
 @MainActor
@@ -204,7 +254,8 @@ enum HabitManagement {
         let copy = Habit(name: "\(habit.name) copy", habitDescription: habit.habitDescription,
                          category: habit.category, frequency: habit.frequency, type: habit.type,
                          targetValue: habit.targetValue, unit: habit.unit,
-                         colorHex: habit.colorHex, icon: habit.icon)
+                         colorHex: HabitColors.pick(avoiding: (try? context.fetch(FetchDescriptor<Habit>())) ?? []).hex,
+                         icon: habit.icon)
         copy.status = .active
         copy.customFrequencyDays = habit.customFrequencyDays
         copy.monthlyDay = habit.monthlyDay

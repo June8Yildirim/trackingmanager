@@ -19,7 +19,7 @@ enum DayMark {
 struct ReportRange {
     let start: Date      // first day, start of day
     let end: Date        // last day, start of day
-    let calendar: Calendar = .current
+    let calendar: Calendar = .app
 
     var days: [Date] {
         var result: [Date] = []
@@ -32,7 +32,7 @@ struct ReportRange {
         return result
     }
 
-    static func week(offset: Int, calendar: Calendar = .current) -> ReportRange {
+    static func week(offset: Int, calendar: Calendar = .app) -> ReportRange {
         let today = calendar.startOfDay(for: Date())
         let base = calendar.date(byAdding: .weekOfYear, value: offset, to: today) ?? today
         let interval = calendar.dateInterval(of: .weekOfYear, for: base)!
@@ -40,7 +40,7 @@ struct ReportRange {
         return ReportRange(start: interval.start, end: calendar.startOfDay(for: last))
     }
 
-    static func month(offset: Int, calendar: Calendar = .current) -> ReportRange {
+    static func month(offset: Int, calendar: Calendar = .app) -> ReportRange {
         let today = calendar.startOfDay(for: Date())
         let base = calendar.date(byAdding: .month, value: offset, to: today) ?? today
         let interval = calendar.dateInterval(of: .month, for: base)!
@@ -77,7 +77,7 @@ struct HabitPeriodStats: Identifiable {
 enum ReportStats {
     /// Active habits that existed at some point in the range.
     static func habits(_ all: [Habit], in range: ReportRange) -> [Habit] {
-        all.filter { $0.isActiveStatus && Calendar.current.startOfDay(for: $0.startDate) <= range.end }
+        all.filter { $0.isActiveStatus && Calendar.app.startOfDay(for: $0.startDate) <= range.end }
     }
 
     static func stats(for habit: Habit, in range: ReportRange, doneDays: Set<Date>? = nil) -> HabitPeriodStats {
@@ -174,7 +174,7 @@ struct DayMarksRow: View {
             HStack(spacing: wide ? 6 : 4) {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
                     Text(weekdayLetter(day))
-                        .font(.system(size: 9, weight: Calendar.current.isDateInToday(day) ? .bold : .medium))
+                        .font(.system(size: 9, weight: Calendar.app.isDateInToday(day) ? .bold : .medium))
                         .foregroundStyle(.secondary)
                         .frame(width: wide ? nil : size, alignment: .center)
                         .frame(maxWidth: wide ? .infinity : nil)

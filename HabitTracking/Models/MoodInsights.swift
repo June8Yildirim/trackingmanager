@@ -154,7 +154,7 @@ struct MoodInsights {
     /// Minimum days in each group before a habit/mood comparison is shown.
     static let minimumDaysPerGroup = 2
 
-    init(moods allMoods: [Mood], habits: [Habit], period: DateInterval, calendar: Calendar = .current) {
+    init(moods allMoods: [Mood], habits: [Habit], period: DateInterval, calendar: Calendar = .app) {
         // One mood per day (latest entry wins) within the period
         var byDay: [Date: Mood] = [:]
         for mood in allMoods where period.contains(mood.moodDate) {

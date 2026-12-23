@@ -104,7 +104,7 @@ final class NotificationManager: NSObject {
         }
 
         let moodEnabled = UserDefaults.standard.bool(forKey: Self.moodReminderEnabledKey)
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let now = Date()
         var requests: [UNNotificationRequest] = []
 
@@ -162,8 +162,8 @@ final class NotificationManager: NSObject {
     }
 
     private func hasMood(on day: Date, context: ModelContext) -> Bool {
-        let start = Calendar.current.startOfDay(for: day)
-        guard let end = Calendar.current.date(byAdding: .day, value: 1, to: start) else { return false }
+        let start = Calendar.app.startOfDay(for: day)
+        guard let end = Calendar.app.date(byAdding: .day, value: 1, to: start) else { return false }
         var descriptor = FetchDescriptor<Mood>(predicate: #Predicate { $0.moodDate >= start && $0.moodDate < end })
         descriptor.fetchLimit = 1
         return ((try? context.fetchCount(descriptor)) ?? 0) > 0

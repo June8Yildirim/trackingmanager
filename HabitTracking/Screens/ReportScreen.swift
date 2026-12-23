@@ -151,7 +151,7 @@ struct ReportScreen: View {
         case (.habits, .year):
             let report = YearReport(habits: habits, year: yearRange)
             ReportHeadline(title: report.title, subtitle: report.subtitle)
-            YearBars(rates: report.monthRates, months: report.months)
+            YearBars(rates: report.monthRates, months: report.months, shares: report.monthShares)
         case (.mood, .year):
             let report = MoodYearReport(moods: moods, habits: habits, year: yearRange)
             ReportHeadline(title: report.title, subtitle: report.subtitle)

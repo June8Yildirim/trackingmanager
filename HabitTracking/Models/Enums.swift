@@ -7,6 +7,16 @@
 import SwiftUI
 import Foundation 
 
+extension Calendar {
+    /// The user's calendar with weeks starting on Monday, whatever the phone's region says.
+    /// Use it for anything that depends on where a week begins.
+    nonisolated static var app: Calendar {
+        var calendar = Calendar.current
+        calendar.firstWeekday = 2
+        return calendar
+    }
+}
+
 enum WeekDay: Int, CaseIterable, Codable {
     case sunday = 1
     case monday, tuesday, wednesday, thursday, friday, saturday

@@ -46,7 +46,7 @@ struct WeeklyHabitCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tickFeedback = 0
 
-    private var calendar: Calendar { .current }
+    private var calendar: Calendar { .app }
     private var ink: Color { habit.swiftUIColor }
 
     private struct Day: Identifiable {

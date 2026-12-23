@@ -44,10 +44,11 @@ struct HabitTrackingApp: App {
                         .preferredColorScheme(appearance.colorScheme)
                 } else {
                     MainTabView()
+                        .environment(\.calendar, .app) // date pickers start on Monday too
                         .preferredColorScheme(appearance.colorScheme)
                         .fullScreenCover(isPresented: .init(get: { !hasCompletedOnboarding && !SharedStore.isRunningForPreviews },
                                                             set: { if !$0 { hasCompletedOnboarding = true } })) {
-                            OnboardingView()
+                            OnboardingView(onFinish: { hasCompletedOnboarding = true })
                                 .preferredColorScheme(appearance.colorScheme)
                         }
                 }
@@ -81,6 +82,8 @@ struct HabitTrackingApp: App {
                             try? context.save()
                             UserDefaults.standard.set(true, forKey: "checkIns.reconciled.v1")
                         }
+                        // One time: habits that share a colour get their own
+                        HabitColors.separateOnce(in: context)
                         #if DEBUG
                         if UserDefaults.standard.bool(forKey: "debugCheckInSelfTest") {
                             CheckInSelfTest.run()

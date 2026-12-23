@@ -118,7 +118,7 @@ final class Habit {
     /// - Parameter date: The date to check
     /// - Returns: True if habit should appear on this date
     func isScheduledForDate(_ date: Date) -> Bool {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let startOfDate = calendar.startOfDay(for: date)
         let startOfHabit = calendar.startOfDay(for: startDate)
         
@@ -137,7 +137,7 @@ final class Habit {
     /// Whether the date falls on the habit's schedule (frequency and date range), whatever its
     /// status. Used for the stats of paused and archived habits.
     func isOnSchedule(_ date: Date) -> Bool {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let startOfDate = calendar.startOfDay(for: date)
         guard startOfDate >= calendar.startOfDay(for: startDate) else { return false }
         if let endDate, startOfDate > calendar.startOfDay(for: endDate) { return false }
@@ -179,7 +179,7 @@ final class Habit {
     /// The day of the month a monthly habit is due: its chosen day (or the start date's day),
     /// moved to the month's last day in shorter months (e.g. the 31st → 30 April).
     func effectiveMonthlyDay(in date: Date) -> Int {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let wanted = monthlyDay ?? calendar.component(.day, from: startDate)
         let daysInMonth = calendar.range(of: .day, in: .month, for: date)?.count ?? 28
         return min(max(1, wanted), daysInMonth)
@@ -220,16 +220,16 @@ extension Habit {
     }
 
     var todaysCompletion: HabitCompletion? {
-        let today = Calendar.current.startOfDay(for: Date())
+        let today = Calendar.app.startOfDay(for: Date())
         return (completions ?? []).first { completion in
-            Calendar.current.isDate(completion.date, inSameDayAs: today)
+            Calendar.app.isDate(completion.date, inSameDayAs: today)
         }
     }
 
     var todaysActivation: HabitActivation? {
-        let today = Calendar.current.startOfDay(for: Date())
+        let today = Calendar.app.startOfDay(for: Date())
         return (activations ?? []).first { completion in
-            Calendar.current.isDate(completion.date, inSameDayAs: today)
+            Calendar.app.isDate(completion.date, inSameDayAs: today)
         }
     }
 
@@ -241,7 +241,7 @@ extension Habit {
     }
 
     var nextDueDate: Date? {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let now = Date()
 
         switch frequency {
@@ -325,7 +325,7 @@ extension Habit {
     /// - Today doesn't break it while there's still time to do it.
     /// - One missed scheduled day per week is "frozen" instead of resetting the streak.
     func calculateStreak(asOf now: Date = Date()) -> (current: Int, freezeUsedThisWeek: Bool) {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let today = calendar.startOfDay(for: now)
         let firstDay = calendar.startOfDay(for: startDate)
         let completedDays = Set(
@@ -394,7 +394,7 @@ extension Habit {
     }
 
     func getCompletionStatus(for date: Date) -> CompletionStatus? {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         return (completions ?? []).first { completion in
             calendar.isDate(completion.date, inSameDayAs: date)
         }?.status
@@ -412,7 +412,7 @@ extension Habit {
     }
 
     func getExpectedCompletions(for period: DateInterval) -> Int {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let days =
             calendar.dateComponents([.day], from: period.start, to: period.end)
             .day ?? 0
@@ -472,7 +472,7 @@ extension Habit {
     /// Tells the app a habit was just finished today, so it can celebrate.
     /// Ignored for other days (back-filling yesterday shouldn't set off confetti).
     func announceCompleted(on date: Date) {
-        guard Calendar.current.isDateInToday(date) else { return }
+        guard Calendar.app.isDateInToday(date) else { return }
         NotificationCenter.default.post(name: .habitCompleted, object: nil, userInfo: ["id": id])
     }
 }
@@ -902,7 +902,7 @@ extension Habit {
     /// - Parameter date: The date to check
     /// - Returns: A predicate that can be used with FetchDescriptor
     static func habitsScheduledForDate(_ date: Date) -> Predicate<Habit> {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let startOfDate = calendar.startOfDay(for: date)
         let endOfDate = calendar.date(byAdding: .day, value: 1, to: startOfDate)!
         
@@ -917,7 +917,7 @@ extension Habit {
     /// - Parameter date: The date to check
     /// - Returns: A predicate that can be used with FetchDescriptor
     static func activeHabitsScheduledForDate(_ date: Date) -> Predicate<Habit> {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let startOfDate = calendar.startOfDay(for: date)
         let endOfDate = calendar.date(byAdding: .day, value: 1, to: startOfDate)!
         
@@ -934,7 +934,7 @@ extension Habit {
     ///   - category: Category to filter by
     /// - Returns: A predicate that can be used with FetchDescriptor
     static func activeHabitsScheduledForDate(_ date: Date, category: HabitCategory) -> Predicate<Habit> {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         let startOfDate = calendar.startOfDay(for: date)
         let endOfDate = calendar.date(byAdding: .day, value: 1, to: startOfDate)!
         

@@ -31,7 +31,7 @@ struct DailyHabitsScreen: View {
     private var dayChangeAnimation: Animation? {
         reduceMotion ? nil : .snappy(duration: 0.25)
     }
-    private let calendar = Calendar.current
+    private let calendar = Calendar.app
     
     private var isIPad: Bool {
         horizontalSizeClass == .regular

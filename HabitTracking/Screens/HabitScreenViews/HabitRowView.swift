@@ -41,7 +41,7 @@ struct HabitRowView: View {
 
     /// Gets the completion record for the selected date
     private var completionForDate: HabitCompletion? {
-        let calendar = Calendar.current
+        let calendar = Calendar.app
         return (habit.completions ?? []).first { completion in
             calendar.isDate(completion.date, inSameDayAs: date)
         }

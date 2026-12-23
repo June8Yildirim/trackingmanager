@@ -14,7 +14,7 @@ struct MonthCalendarGrid: View {
     let month: Int
     let colorScheme: ColorScheme
     
-    private let calendar = Calendar.current
+    private let calendar = Calendar.app
     
     private var monthDate: Date {
         var components = DateComponents()
