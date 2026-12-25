@@ -87,6 +87,9 @@ struct ReportScreen: View {
                 // Debug builds: `-reportSection Mood -reportPeriod Month` open a report directly
                 if let s = UserDefaults.standard.string(forKey: "reportSection"), let v = ReportSection(rawValue: s) { selectedSection = v }
                 if let p = UserDefaults.standard.string(forKey: "reportPeriod"), let v = TimePeriod(rawValue: p) { selectedPeriod = v }
+                // `-reportBack 1` opens the period before (after the period change resets it)
+                let back = UserDefaults.standard.integer(forKey: "reportBack")
+                if back > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { offset = -back } }
                 #endif
             }
             .onChange(of: selectedPeriod) { offset = 0; updateCachedStats() }
@@ -142,8 +145,7 @@ struct ReportScreen: View {
             WeekBars(report: report)
         case (.habits, .month):
             let report = MonthReport(habits: habits, range: monthRange, previous: .month(offset: offset - 1))
-            ReportHeadline(title: report.title, subtitle: report.subtitle)
-            MonthBars(report: report)
+            MonthCalendarHeader(habits: habits, report: report)
         case (.mood, .week), (.mood, .month):
             let report = MoodDaysReport(moods: moods, habits: habits, range: moodRange)
             ReportHeadline(title: report.title, subtitle: report.subtitle)

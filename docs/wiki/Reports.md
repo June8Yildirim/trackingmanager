@@ -18,7 +18,8 @@ opens the reminder settings.
 - **Week**: a headline such as "38 of 52 done so far", a bar for each day,
   your best day, and two groups of cards: **Going well** and **Slipping**
   ("Missed 2 in a row").
-- **Month**: how you're doing compared with last month, a bar for every day,
+- **Month**: a calendar of the month with your next habits beside it (tap a day
+  to see that day), how you're doing compared with last month,
   three key numbers (done a day, done of due, longest streak), and each week
   of the month with its habits.
 - **Year**: whether you're getting steadier, a bar for each month, and a card

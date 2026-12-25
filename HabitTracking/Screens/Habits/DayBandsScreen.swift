@@ -5,6 +5,7 @@
 //  The Habits tab: today as bands of colour, Morning (sunny yellow), Afternoon (sky blue),
 //  Evening (night navy) and Anytime, each holding the habits for that part of the day.
 //  Check habits off right in the band; counted habits fill a row of glasses.
+//  Week and Month show the same habits on a calendar (`HabitCalendarView`).
 //  The full collection (filters, pause/archive, details) is one tap away under "All habits".
 //
 
@@ -19,6 +20,7 @@ struct DayBandsScreen: View {
 
     @Query(sort: \Habit.createdAt) private var habits: [Habit]
 
+    @AppStorage("habits.viewMode") private var mode = HabitsViewMode.day
     @State private var showingAddHabit = false
     @State private var showingAllHabits = false
     @State private var editingHabit: Habit?
@@ -58,30 +60,21 @@ struct DayBandsScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                TimelineView(.everyMinute) { context in
-                    let now = context.date
-                    let current = HabitTimeOfDay.band(for: now)
-                    VStack(spacing: 0) {
-                        ForEach(bandsToShow, id: \.self) { band in
-                            DayBand(band: band,
-                                    habits: habits(in: band),
-                                    isNow: band == current,
-                                    now: now,
-                                    isFirst: band == bandsToShow.first,
-                                    header: band == bandsToShow.first ? AnyView(header) : nil,
-                                    time: time(of:),
-                                    onToggle: toggle,
-                                    onSetCount: setCount,
-                                    onTimer: openTimer,
-                                    onEdit: { editingHabit = $0 },
-                                    onNote: { noteHabit = $0 },
-                                    onSkip: skip,
-                                    onSkipDays: { skipDaysHabit = $0 })
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                    .padding(.horizontal, 10)
-                    .padding(.top, 4)
+                Picker("View", selection: $mode) {
+                    ForEach(HabitsViewMode.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                if mode == .day {
+                    bands
+                } else {
+                    HabitCalendarView(habits: habits, showsWholeMonth: mode == .month,
+                                      onToggle: { toggle($0, on: $1) },
+                                      onTimer: openTimer,
+                                      onEdit: { editingHabit = $0 },
+                                      onAdd: { showingAddHabit = true },
+                                      onShowAll: { showingAllHabits = true })
                 }
             }
             .scrollIndicators(.hidden)
@@ -93,6 +86,34 @@ struct DayBandsScreen: View {
             .sheet(item: $noteHabit) { CheckInNoteSheet(habit: $0, date: today) }
             .sheet(item: $skipDaysHabit) { SkipDaysSheet(habit: $0) }
             .sheet(isPresented: $showingAllHabits) { AllHabitScreen(showsDoneButton: true) }
+        }
+    }
+
+    private var bands: some View {
+        TimelineView(.everyMinute) { context in
+            let now = context.date
+            let current = HabitTimeOfDay.band(for: now)
+            VStack(spacing: 0) {
+                ForEach(bandsToShow, id: \.self) { band in
+                    DayBand(band: band,
+                            habits: habits(in: band),
+                            isNow: band == current,
+                            now: now,
+                            isFirst: band == bandsToShow.first,
+                            header: band == bandsToShow.first ? AnyView(header) : nil,
+                            time: time(of:),
+                            onToggle: { toggle($0, on: today) },
+                            onSetCount: setCount,
+                            onTimer: openTimer,
+                            onEdit: { editingHabit = $0 },
+                            onNote: { noteHabit = $0 },
+                            onSkip: skip,
+                            onSkipDays: { skipDaysHabit = $0 })
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+            .padding(.horizontal, 10)
+            .padding(.top, 4)
         }
     }
 
@@ -130,13 +151,20 @@ struct DayBandsScreen: View {
 
     // MARK: Actions
 
-    private func toggle(_ habit: Habit) {
-        let wasDone = HabitActions.isDone(habit, on: today)
+    private func toggle(_ habit: Habit, on day: Date) {
+        // Past days are logged at noon, clear of any day boundary
+        let date = Calendar.app.isDateInToday(day) ? Date() : day.addingTimeInterval(12 * 3600)
+        let wasDone = HabitActions.isDone(habit, on: date)
         withAnimation(reduceMotion ? nil : .snappy) {
-            HabitActions.quickLog(habit, on: today)
+            // Counted habits go up by one per tap; a tap on a finished habit clears the day
+            if wasDone || habit.type == .duration {
+                HabitActions.toggleDone(habit, on: date)
+            } else {
+                HabitActions.quickLog(habit, on: date)
+            }
         }
         save()
-        if !wasDone, HabitActions.isDone(habit, on: today) { checkTrigger += 1 }
+        if !wasDone, HabitActions.isDone(habit, on: date) { checkTrigger += 1 }
     }
 
     /// Counted habits: sets today's count to exactly `count` (0 clears the day).

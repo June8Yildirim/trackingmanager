@@ -4,6 +4,17 @@ The **Habits** tab shows **your day in colored bands**: Morning, Afternoon,
 Evening, and Anytime. You can check habits off right there. To manage your
 whole collection, open **All habits** (the stack button at the top).
 
+Switch between **Day**, **Week** and **Month** at the top.
+
+## Week and Month
+
+- Days fill in with a deeper color as you complete more. The dots underneath
+  show which habits you did, in their own colors (up to three).
+- Tap a day to see its habits beside the calendar. Tap a habit to check it off
+  on that day, or to undo it. Counted habits go up by one per tap.
+- Use **‹ ›** or swipe the calendar to change the week or month.
+- The flame shows your best current streak.
+
 ## Your day in bands
 
 - **Morning** (yellow, with a sun), **Afternoon** (blue) and **Evening**

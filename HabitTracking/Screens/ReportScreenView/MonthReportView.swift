@@ -2,7 +2,7 @@
 //  MonthReportView.swift
 //  HabitTracking
 //
-//  Reports → Habits → Month: headline with the change from last month, a bar per day,
+//  Reports → Habits → Month: under the calendar (`MonthCalendarHeader`),
 //  three key numbers, then a coloured card per week of the month (newest first): a
 //  bar per day stacked from the habits done that day, and a bar per habit.
 //
@@ -31,25 +31,6 @@ struct MonthReport {
     var elapsedDays: Int {
         let today = Calendar.app.startOfDay(for: Date())
         return range.days.filter { $0 <= today }.count
-    }
-
-    var leader: HabitPeriodStats? { stats.max { ($0.done, $0.rate) < ($1.done, $1.rate) } }
-
-    var title: String {
-        guard due > 0 else { return "No habits due this month yet" }
-        var text = "You're at \(ReportStats.percent(rate)) this month"
-        if let previousRate {
-            let change = Int((rate * 100).rounded()) - Int((previousRate * 100).rounded())
-            if change > 0 { text += ", up from \(ReportStats.percent(previousRate))" }
-            else if change < 0 { text += ", down from \(ReportStats.percent(previousRate))" }
-            else { text += ", same as last month" }
-        }
-        return text
-    }
-
-    var subtitle: String? {
-        guard let leader, leader.done > 0 else { return nil }
-        return "\(leader.habit.name) leads with \(leader.done) of \(max(leader.dueAllRange, leader.done)) days."
     }
 
     func doneHabits(dayIndex: Int) -> [Habit] {
@@ -104,42 +85,6 @@ struct HabitStack: View {
     }
 }
 
-/// One bar per day, stacked from the habits done; future days are dots.
-struct MonthBars: View {
-    let report: MonthReport
-
-    var body: some View {
-        let days = report.range.days
-        let today = Calendar.app.startOfDay(for: Date())
-        VStack(spacing: 6) {
-            HStack(alignment: .bottom, spacing: 2) {
-                ForEach(days.indices, id: \.self) { index in
-                    let t = ReportStats.dayTotals(report.stats, dayIndex: index)
-                    Group {
-                        if days[index] > today {
-                            Circle().fill(Color.secondary.opacity(0.4)).frame(width: 3, height: 3)
-                        } else if t.done == 0 {
-                            RoundedRectangle(cornerRadius: 2).fill(Color.secondary.opacity(0.3)).frame(height: 3)
-                        } else {
-                            HabitStack(habits: report.doneHabits(dayIndex: index), due: t.due, gap: 1, radius: 2)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .bottom)
-                }
-            }
-            .frame(height: 72, alignment: .bottom)
-            HStack {
-                ForEach([1, 8, 15, 22, days.count], id: \.self) { day in
-                    Text("\(day)").font(.caption2).foregroundStyle(.secondary)
-                    if day != days.count { Spacer() }
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(report.done) of \(report.due) habits done this month")
-    }
-}
-
 struct MonthReportBody: View {
     let report: MonthReport
     @State private var expandedWeek: Date?
@@ -176,10 +121,13 @@ struct MonthReportBody: View {
     }
 
     private func weekTitle(_ index: Int) -> String {
-        if index == 0, report.weeks.first.map({ $0.days.contains { Calendar.app.isDateInToday($0) } }) == true { return "This week" }
-        if index == 1 || (index == 0) { return index == 0 ? "This week" : "Last week" }
+        // Weeks run newest first; "This week" and "Last week" only make sense in the current month
+        let isCurrentMonth = report.weeks.first?.days.contains { Calendar.app.isDateInToday($0) } == true
+        if isCurrentMonth, index == 0 { return "This week" }
+        if isCurrentMonth, index == 1 { return "Last week" }
         if index == report.weeks.count - 1 { return "First week" }
-        return "Week of \(report.weeks[index].start.formatted(.dateTime.day().month(.abbreviated)))"
+        let start = max(report.weeks[index].start, report.range.start)
+        return "Week of \(start.formatted(.dateTime.day().month(.abbreviated)))"
     }
 
     /// One colour per week, counted from the month's first week so a week keeps its colour.

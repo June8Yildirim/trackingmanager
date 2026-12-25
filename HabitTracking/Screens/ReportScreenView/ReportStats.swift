@@ -50,6 +50,7 @@ struct ReportRange {
 
     /// "13–19 December", "28 Nov – 4 Dec".
     var weekTitle: String {
+        if start == end { return start.formatted(.dateTime.month(.wide).day()) }
         let sameMonth = calendar.isDate(start, equalTo: end, toGranularity: .month)
         if sameMonth {
             return "\(start.formatted(.dateTime.month(.wide))) \(calendar.component(.day, from: start))–\(calendar.component(.day, from: end))"
